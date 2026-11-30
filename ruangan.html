@@ -350,7 +350,7 @@
                     if (linkBtn) linkBtn.href = json.spreadsheet_url;
                 }
 
-                allRows = (json.data || []).sort((a, b) => Number(b.id) - Number(a.id));
+                allRows = (json.data || []).sort((a, b) => Number(a.id) - Number(b.id));
 
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
