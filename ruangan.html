@@ -286,20 +286,48 @@
         function extractYearMonth(rawVal) {
             const s = String(rawVal || '').trim();
             if (!s) return '';
-            // Format YYYY-MM-DD atau YYYY/MM/DD
-            const iso = s.match(/^(\d{4})[-/](\d{1,2})/);
+
+            // 1. Format YYYY-MM-DD atau YYYY/MM/DD
+            const iso = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
             if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}`;
-            // Format DD/MM/YYYY atau DD-MM-YYYY
-            const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+
+            // 2. Format DD/MM/YYYY atau DD-MM-YYYY
+            const dmy = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
             if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}`;
-            // Fallback parsing teks Date (misal "Sat Nov 14 2026...")
-            const parsed = new Date(s);
-            if (!isNaN(parsed)) {
-                const y = parsed.getFullYear();
-                const m = String(parsed.getMonth() + 1).padStart(2, '0');
-                return `${y}-${m}`;
+
+            // 3. Format teks bulan Inggris / Indonesia (misal "Sat Nov 14 2026" atau "14 November 2026")
+            const monthMap = {
+                jan: '01', januari: '01', january: '01',
+                feb: '02', februari: '02', february: '02',
+                mar: '03', maret: '03', march: '03',
+                apr: '04', april: '04',
+                mei: '05', may: '05',
+                jun: '06', juni: '06', june: '06',
+                jul: '07', juli: '07', july: '07',
+                agu: '08', ags: '08', agustus: '08', aug: '08', august: '08',
+                sep: '09', sept: '09', september: '09',
+                okt: '10', oktober: '10', oct: '10', october: '10',
+                nov: '11', november: '11',
+                des: '12', desember: '12', dec: '12', december: '12'
+            };
+            const textMatch = s.toLowerCase().match(/\b([a-z]{3,9})\b[\s,.-]+\d{1,2}[\s,.-]+(\d{4})|\b\d{1,2}[\s,.-]+([a-z]{3,9})[\s,.-]+(\d{4})/);
+            if (textMatch) {
+                const mName = textMatch[1] || textMatch[3];
+                const year = textMatch[2] || textMatch[4];
+                if (monthMap[mName]) return `${year}-${monthMap[mName]}`;
             }
+
             return '';
+        }
+
+        function getRowYearMonth(r) {
+            return (
+                extractYearMonth(r.tanggal) ||
+                extractYearMonth(r.ruangan) ||
+                extractYearMonth(r.jam) ||
+                extractYearMonth(r.keperluan) ||
+                extractYearMonth(Object.values(r).join(' '))
+            );
         }
 
         function formatTanggalTampil(rawVal) {
@@ -417,11 +445,10 @@
             const statusVal = document.getElementById('filterStatus')?.value || '';
 
             return allRows.filter(r => {
-                // Cek kecocokan bulan baik dari field tanggal maupun fallback ruangan jika kolom sheet bergeser
-                const ymTanggal = extractYearMonth(r.tanggal) || extractYearMonth(r.ruangan);
-                const matchMonth = !monthVal || ymTanggal === monthVal;
+                const rowYm = getRowYearMonth(r);
+                const matchMonth = !monthVal || rowYm === monthVal;
                 const matchStatus = !statusVal || String(r.status || '').toLowerCase() === statusVal.toLowerCase();
-                const text = `${r.id} ${r.ruangan || ''} ${r.peminjam || ''} ${r.keperluan || ''} ${r.tanggal || ''}`.toLowerCase();
+                const text = `${r.id} ${r.ruangan || ''} ${r.peminjam || ''} ${r.keperluan || ''} ${r.tanggal || ''} ${r.jam || ''}`.toLowerCase();
                 return matchMonth && matchStatus && text.includes(q);
             });
         }
