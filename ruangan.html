@@ -12,6 +12,15 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        @media print {
+            body * { visibility: hidden; }
+            #printReportArea, #printReportArea * { visibility: visible; }
+            #printReportArea {
+                position: absolute; left: 0; top: 0; width: 100%;
+                background: white; padding: 16px; margin: 0;
+            }
+            .no-print { display: none !important; }
+        }
     </style>
 </head>
 <body class="bg-[#F4F6F9] text-slate-800 min-h-screen antialiased">
@@ -23,22 +32,52 @@
 
         <div id="pageHeader"></div>
 
+        <!-- PANEL SINKRONISASI GOOGLE SPREADSHEET RUANGAN -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base shrink-0">
+                    <i class="fa-solid fa-table"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-extrabold text-[#0B2545]">Database Langsung Google Spreadsheet Ruangan</span>
+                        <span id="ruanganSyncBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Terhubung</span>
+                    </div>
+                    <p id="ruanganSyncDesc" class="text-[11px] text-slate-500 mt-0.5">
+                        Sinkronisasi langsung dua arah (Tambah, Edit, Hapus &amp; Deteksi History Peminjam otomatis).
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a id="btnOpenRuanganSheet" href="https://docs.google.com/spreadsheets" target="_blank"
+                   class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-up-right-from-square"></i> Buka Spreadsheet
+                </a>
+
+                <button onclick="loadData(true)" id="btnRefreshRuangan"
+                        class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-rotate"></i> Sinkron &amp; Refresh
+                </button>
+            </div>
+        </div>
+
         <!-- KPI RINGKAS RUANGAN -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-sky-600">
                 <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Total Booking Ruangan</p>
                 <p id="statTotal" class="text-3xl font-extrabold text-[#0B2545] mt-1">0</p>
-                <p class="text-[11px] text-slate-400 mt-1">Total Pengajuan Tercatat</p>
+                <p id="statFilterNote" class="text-[11px] text-slate-400 mt-1">Sesuai Filter Aktif</p>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
-                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Ruangan Aktif Hari Ini</p>
-                <p id="statHariIni" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
-                <p class="text-[11px] text-emerald-600 mt-1">Jadwal Berlangsung</p>
+                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Disetujui / Aktif</p>
+                <p id="statDisetujui" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                <p class="text-[11px] text-emerald-600 mt-1">Jadwal Terkonfirmasi</p>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-amber-600">
-                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Selesai Digunakan</p>
+                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Selesai / Menunggu</p>
                 <p id="statSelesai" class="text-3xl font-extrabold text-slate-800 mt-1">0</p>
-                <p class="text-[11px] text-slate-400 mt-1">Riwayat Kegiatan</p>
+                <p class="text-[11px] text-slate-400 mt-1">Riwayat &amp; Antrean</p>
             </div>
         </div>
 
@@ -53,66 +92,104 @@
                 <form id="bookingForm" onsubmit="submitBooking(event)" class="space-y-3.5 text-xs">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Nama Peminjam / Unit Kerja *</label>
-                        <input type="text" name="nama_peminjam" required placeholder="Contoh: Prodi TPU / Akademik"
+                        <input type="text" name="peminjam" required placeholder="Contoh: DPUK / BAAK / UMUM"
                             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Pilih Ruangan *</label>
-                        <select name="ruangan" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                            <option value="Auditorium Utama">Auditorium Utama</option>
-                            <option value="Ruang Rapat Utama Gedung Rektorat">Ruang Rapat Utama Gedung Rektorat</option>
-                            <option value="Ruang Rapat VIP Lt. 2">Ruang Rapat VIP Lt. 2</option>
-                            <option value="Gedung Serba Guna (GSG)">Gedung Serba Guna (GSG)</option>
-                            <option value="Ruang Kelas / Teori">Ruang Kelas / Teori</option>
-                        </select>
+                        <label class="block font-bold text-slate-700 mb-1">Pilih / Ketik Ruangan *</label>
+                        <input type="text" name="ruangan" list="daftarRuanganList" required placeholder="Pilih atau ketik nama ruangan..."
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        <datalist id="daftarRuanganList">
+                            <option value="AULA GSG">
+                            <option value="AULA GSG LANTAI 2">
+                            <option value="GEDUNG GSG">
+                            <option value="AULA GU LT.3">
+                            <option value="LAPANGAN DIRGANTARA DAN HANGGAR TPU">
+                            <option value="RUANG RAPAT DOSEN LAMA">
+                            <option value="DHARMA WANITA">
+                            <option value="Auditorium Utama">
+                            <option value="Ruang Rapat Utama Gedung Rektorat">
+                        </datalist>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Tanggal Mulai *</label>
-                            <input type="date" name="tgl_pinjam" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
+                            <label class="block font-bold text-slate-700 mb-1">Tanggal Kegiatan *</label>
+                            <input type="date" name="tanggal" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Tanggal Selesai</label>
-                            <input type="date" name="tgl_selesai" class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
+                            <label class="block font-bold text-slate-700 mb-1">Jam Mulai *</label>
+                            <input type="time" name="jam" step="1" value="07:00:00" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
                         </div>
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Waktu / Jam Pelaksanaan *</label>
-                        <input type="text" name="jam_mulai" required placeholder="Contoh: 08.00 - 12.00 WIB"
-                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Keperluan / Nama Kegiatan *</label>
                         <textarea name="keperluan" rows="2" required placeholder="Contoh: Rapat Evaluasi Kurikulum"
-                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5"></textarea>
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
                     </div>
-                    <button type="submit" class="w-full py-3 bg-[#0B2545] hover:bg-[#133863] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
-                        <i class="fas fa-paper-plane mr-1"></i> Ajukan Peminjaman Ruangan
+                    <button type="submit" id="btnSubmitBooking" class="w-full py-3 bg-[#0B2545] hover:bg-[#133863] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
+                        <i class="fas fa-paper-plane mr-1"></i> Simpan ke Spreadsheet
                     </button>
                 </form>
             </div>
 
             <!-- DAFTAR JADWAL PEMINJAMAN RUANGAN -->
             <div class="lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
-                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
-                    <h2 class="font-extrabold text-base text-[#0B2545]">Daftar Jadwal Peminjaman Ruangan</h2>
-                    <input type="search" id="searchInput" oninput="renderTable()" placeholder="Cari ruangan / peminjam..."
-                        class="w-full sm:w-64 border border-slate-300 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                <!-- TOOLBAR FILTER BULAN & CETAK LAPORAN -->
+                <div class="p-4 border-b border-slate-200 bg-slate-50/70 space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h2 class="font-extrabold text-base text-[#0B2545]">Daftar Jadwal Peminjaman Ruangan</h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="printMonthlyReport()" class="px-3.5 py-2 bg-[#0B2545] hover:bg-[#133863] text-white rounded-lg text-xs font-bold transition cursor-pointer">
+                                <i class="fas fa-print mr-1"></i> Cetak Laporan Bulanan
+                            </button>
+                            <button onclick="exportMonthlyExcel()" class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition cursor-pointer">
+                                <i class="fas fa-file-excel mr-1"></i> Ekspor Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div class="sm:col-span-4 flex items-center gap-1.5">
+                            <input type="month" id="filterMonth" onchange="renderTable()" title="Filter Per Bulan"
+                                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                            <button onclick="resetMonthFilter()" title="Tampilkan Semua Bulan"
+                                class="px-2.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold cursor-pointer">
+                                Semua
+                            </button>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <select id="filterStatus" onchange="renderTable()"
+                                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                                <option value="">Semua Status</option>
+                                <option value="Disetujui">Disetujui</option>
+                                <option value="Menunggu">Menunggu</option>
+                                <option value="Selesai">Selesai</option>
+                                <option value="Ditolak">Ditolak</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-5 relative">
+                            <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="search" id="searchInput" oninput="renderTable()" placeholder="Cari peminjam, ruangan, keperluan..."
+                                class="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        </div>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-xs">
                         <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
                             <tr>
-                                <th class="p-4">Tanggal & Jam</th>
-                                <th class="p-4">Ruangan</th>
-                                <th class="p-4">Peminjam & Kegiatan</th>
-                                <th class="p-4">Status</th>
-                                <th class="p-4 admin-only text-right">Aksi Admin</th>
+                                <th class="p-3.5 text-center w-12">No.</th>
+                                <th class="p-3.5">Tanggal &amp; Jam</th>
+                                <th class="p-3.5">Ruangan</th>
+                                <th class="p-3.5">Peminjam &amp; History</th>
+                                <th class="p-3.5">Keperluan</th>
+                                <th class="p-3.5">Status</th>
+                                <th class="p-3.5 admin-only text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody" class="divide-y divide-slate-100">
-                            <tr><td colspan="5" class="p-8 text-center text-slate-400">Memuat jadwal peminjaman ruangan...</td></tr>
+                            <tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat jadwal dari Google Spreadsheet...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -121,9 +198,67 @@
         </div>
     </main>
 
+    <!-- MODAL EDIT PEMINJAMAN RUANGAN -->
+    <div id="editModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                <h3 class="font-extrabold text-sm text-[#0B2545]">
+                    <i class="fas fa-pen-to-square text-sky-600 mr-1"></i> Edit Jadwal Peminjaman #<span id="editIdLabel"></span>
+                </h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-sm cursor-pointer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editForm" onsubmit="submitEdit(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="editId">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Nama Peminjam / Unit Kerja *</label>
+                    <input type="text" id="editPeminjam" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Ruangan *</label>
+                    <input type="text" id="editRuangan" list="daftarRuanganList" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal *</label>
+                        <input type="date" id="editTanggal" required class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jam *</label>
+                        <input type="text" id="editJam" required class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Keperluan *</label>
+                    <textarea id="editKeperluan" rows="2" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2"></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Status *</label>
+                    <select id="editStatus" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 bg-white">
+                        <option value="Disetujui">Disetujui</option>
+                        <option value="Menunggu">Menunggu</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Ditolak">Ditolak</option>
+                    </select>
+                </div>
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSaveEdit" class="flex-1 py-2.5 bg-[#0B2545] hover:bg-[#133863] text-white rounded-xl font-bold cursor-pointer">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="toast" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
 
     <script>
+        const RUANGAN_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwTxFpDihDQOXPn0vkm5XgSPCckBFC-oonGnH6VkrVEg3k1YoGpVS-iNTLrqAK5m4te/exec';
+
         let allRows = [];
 
         function showToast(msg, isErr = false) {
@@ -134,57 +269,134 @@
             setTimeout(() => el.remove(), 4000);
         }
 
-        async function loadData() {
-            const { data, error } = await sb.from('peminjaman_ruangan').select('*').order('id', { ascending: false });
-            if (error) return showToast('Gagal memuat data: ' + error.message, true);
-            allRows = data || [];
+        function formatBulanLabel(ym) {
+            if (!ym) return 'Semua Periode Bulan';
+            const [y, m] = ym.split('-');
+            const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return `${namaBulan[parseInt(m, 10) - 1] || m} ${y}`;
+        }
 
-            const today = new Date().toISOString().split('T')[0];
-            document.getElementById('statTotal').innerText = allRows.length;
-            document.getElementById('statHariIni').innerText = allRows.filter(r => r.tgl_pinjam === today && r.status !== 'Selesai').length;
-            document.getElementById('statSelesai').innerText = allRows.filter(r => r.status === 'Selesai').length;
-
+        function resetMonthFilter() {
+            document.getElementById('filterMonth').value = '';
             renderTable();
         }
 
-        function renderTable() {
-            const q = (document.getElementById('searchInput').value || '').toLowerCase();
-            const filtered = allRows.filter(r => `${r.ruangan} ${r.nama_peminjam} ${r.keperluan}`.toLowerCase().includes(q));
-            const tbody = document.getElementById('tableBody');
+        async function loadData(notify = false) {
+            const btn = document.getElementById('btnRefreshRuangan');
+            const badge = document.getElementById('ruanganSyncBadge');
+            const desc = document.getElementById('ruanganSyncDesc');
 
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memuat...`;
+            }
+
+            try {
+                const res = await fetch(`${RUANGAN_APPS_SCRIPT_URL}?t=${Date.now()}`);
+                const json = await res.json();
+
+                if (json.status !== 'success') {
+                    throw new Error(json.message || 'Gagal membaca data dari Google Spreadsheet.');
+                }
+
+                if (json.spreadsheet_url) {
+                    const linkBtn = document.getElementById('btnOpenRuanganSheet');
+                    if (linkBtn) linkBtn.href = json.spreadsheet_url;
+                }
+
+                allRows = (json.data || []).sort((a, b) => Number(b.id) - Number(a.id));
+
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+                badge.innerText = 'Tersinkronisasi';
+                desc.innerText = `Terhubung ke tab "${json.sheet_name || 'DATA RUANGAN'}" • ${allRows.length} jadwal • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
+
+                renderTable();
+                if (notify) showToast(`Berhasil memuat ${allRows.length} jadwal ruangan dari Spreadsheet!`);
+            } catch (err) {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
+                badge.innerText = 'Gangguan Koneksi';
+                desc.innerText = err.message;
+                showToast('Gagal memuat Spreadsheet: ' + err.message, true);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-rotate"></i> Sinkron &amp; Refresh`;
+                }
+            }
+        }
+
+        function getFilteredRows() {
+            const q = (document.getElementById('searchInput').value || '').toLowerCase();
+            const monthVal = document.getElementById('filterMonth').value;
+            const statusVal = document.getElementById('filterStatus').value;
+
+            return allRows.filter(r => {
+                const matchMonth = !monthVal || String(r.tanggal || '').startsWith(monthVal);
+                const matchStatus = !statusVal || String(r.status || '').toLowerCase() === statusVal.toLowerCase();
+                const text = `${r.id} ${r.ruangan || ''} ${r.peminjam || ''} ${r.keperluan || ''} ${r.tanggal || ''}`.toLowerCase();
+                return matchMonth && matchStatus && text.includes(q);
+            });
+        }
+
+        function renderTable() {
+            const filtered = getFilteredRows();
+            const monthVal = document.getElementById('filterMonth').value;
+
+            document.getElementById('statTotal').innerText = filtered.length;
+            document.getElementById('statFilterNote').innerText = formatBulanLabel(monthVal);
+            document.getElementById('statDisetujui').innerText = filtered.filter(r => r.status === 'Disetujui').length;
+            document.getElementById('statSelesai').innerText = filtered.filter(r => r.status === 'Selesai' || r.status === 'Menunggu').length;
+
+            // Hitung frekuensi peminjam secara dinamis jika kolom H di sheet belum terisi rumus
+            const countPerPeminjam = {};
+            allRows.forEach(item => {
+                const key = String(item.peminjam || '').trim();
+                if (key) countPerPeminjam[key] = (countPerPeminjam[key] || 0) + 1;
+            });
+
+            const tbody = document.getElementById('tableBody');
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Belum ada jadwal peminjaman ruangan.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Tidak ada jadwal peminjaman ruangan pada filter ini.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map(r => {
-                const badge = r.status === 'Selesai'
-                    ? 'bg-slate-100 text-slate-600'
-                    : (r.status === 'Disetujui' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800');
+                let badge = 'bg-amber-100 text-amber-800';
+                if (r.status === 'Disetujui') badge = 'bg-emerald-100 text-emerald-700';
+                else if (r.status === 'Selesai') badge = 'bg-slate-100 text-slate-600';
+                else if (r.status === 'Ditolak') badge = 'bg-rose-100 text-rose-700';
+
+                const totalPinjam = countPerPeminjam[String(r.peminjam || '').trim()] || 1;
+                const historyLabel = r.history ? r.history : `Total ${totalPinjam}x pinjam`;
 
                 const aksiHtml = window.isAdminUser
-                    ? `<td class="p-4 text-right whitespace-nowrap">
-                        <div class="inline-flex items-center gap-1.5">
-                            ${r.status !== 'Disetujui' ? `<button onclick="setStatus(${r.id}, 'Disetujui')" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg font-bold cursor-pointer">Setujui</button>` : ''}
-                            ${r.status !== 'Selesai' ? `<button onclick="setStatus(${r.id}, 'Selesai')" class="px-2.5 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-bold cursor-pointer">Selesai</button>` : ''}
-                            <button onclick="deleteRow(${r.id})" class="px-2.5 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus"><i class="fas fa-trash"></i></button>
+                    ? `<td class="p-3.5 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            ${r.status !== 'Disetujui' ? `<button onclick="quickStatus(${r.id}, 'Disetujui')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg font-bold cursor-pointer" title="Setujui"><i class="fas fa-check"></i></button>` : ''}
+                            ${r.status !== 'Selesai' ? `<button onclick="quickStatus(${r.id}, 'Selesai')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-bold cursor-pointer" title="Tandai Selesai"><i class="fas fa-flag-checkered"></i></button>` : ''}
+                            <button onclick="openEditModal(${r.id})" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Edit Data"><i class="fas fa-pen"></i></button>
+                            <button onclick="deleteRow(${r.id})" class="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus Data"><i class="fas fa-trash"></i></button>
                         </div>
                        </td>`
                     : '';
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="p-4 whitespace-nowrap">
-                            <div class="font-bold text-slate-900">${escapeHtml(r.tgl_pinjam)}${r.tgl_selesai && r.tgl_selesai !== r.tgl_pinjam ? ` s/d ${escapeHtml(r.tgl_selesai)}` : ''}</div>
-                            <div class="text-[11px] font-semibold text-sky-600 mt-0.5">${escapeHtml(r.jam_mulai || '-')}</div>
+                        <td class="p-3.5 text-center font-bold text-slate-600">${r.id}</td>
+                        <td class="p-3.5 whitespace-nowrap">
+                            <div class="font-bold text-slate-900">${escapeHtml(r.tanggal || '-')}</div>
+                            <div class="text-[11px] font-semibold text-sky-600 mt-0.5">${escapeHtml(r.jam || '-')}</div>
                         </td>
-                        <td class="p-4 font-bold text-slate-900">${escapeHtml(r.ruangan)}</td>
-                        <td class="p-4">
-                            <div class="font-bold text-slate-800">${escapeHtml(r.nama_peminjam)}</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(r.keperluan || '-')}</div>
+                        <td class="p-3.5 font-bold text-slate-900">${escapeHtml(r.ruangan || '-')}</td>
+                        <td class="p-3.5">
+                            <div class="font-bold text-slate-800">${escapeHtml(r.peminjam || '-')}</div>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                <i class="fas fa-clock-rotate-left mr-1"></i>${escapeHtml(historyLabel)}
+                            </span>
                         </td>
-                        <td class="p-4">
-                            <span class="px-3 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(r.status || 'Menunggu Persetujuan')}</span>
+                        <td class="p-3.5 text-slate-600">${escapeHtml(r.keperluan || '-')}</td>
+                        <td class="p-3.5 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(r.status || 'Menunggu')}</span>
                         </td>
                         ${aksiHtml}
                     </tr>
@@ -192,39 +404,236 @@
             }).join('');
         }
 
-        async function submitBooking(e) {
-            e.preventDefault();
-            const fd = new FormData(e.target);
-            const payload = Object.fromEntries(fd.entries());
-            if (!payload.tgl_selesai) delete payload.tgl_selesai;
-            payload.status = window.isAdminUser ? 'Disetujui' : 'Menunggu Persetujuan';
-
-            const { error } = await sb.from('peminjaman_ruangan').insert([payload]);
-            if (error) return showToast('Gagal mengajukan: ' + error.message, true);
-
-            e.target.reset();
-            showToast('Pengajuan peminjaman ruangan berhasil dikirim!');
-            loadData();
+        async function postToSpreadsheet(bodyObj) {
+            const res = await fetch(RUANGAN_APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(bodyObj)
+            });
+            const json = await res.json();
+            if (json.status !== 'success') {
+                throw new Error(json.message || 'Gagal memproses data di Google Spreadsheet.');
+            }
+            return json;
         }
 
-        async function setStatus(id, status) {
+        async function submitBooking(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmitBooking');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...`;
+
+            try {
+                const fd = new FormData(e.target);
+                const payload = Object.fromEntries(fd.entries());
+                payload.action = 'upsert';
+                payload.status = window.isAdminUser ? 'Disetujui' : 'Menunggu';
+
+                await postToSpreadsheet(payload);
+                e.target.reset();
+                showToast('Peminjaman ruangan berhasil disimpan ke Spreadsheet!');
+                await loadData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-paper-plane mr-1"></i> Simpan ke Spreadsheet`;
+            }
+        }
+
+        function openEditModal(id) {
+            const item = allRows.find(r => Number(r.id) === Number(id));
+            if (!item) return;
+
+            document.getElementById('editId').value = item.id;
+            document.getElementById('editIdLabel').innerText = item.id;
+            document.getElementById('editPeminjam').value = item.peminjam || '';
+            document.getElementById('editRuangan').value = item.ruangan || '';
+            document.getElementById('editTanggal').value = item.tanggal || '';
+            document.getElementById('editJam').value = item.jam || '';
+            document.getElementById('editKeperluan').value = item.keperluan || '';
+            document.getElementById('editStatus').value = item.status || 'Disetujui';
+
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitEdit(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveEdit');
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan...';
+
+            try {
+                await postToSpreadsheet({
+                    action: 'upsert',
+                    id: Number(document.getElementById('editId').value),
+                    peminjam: document.getElementById('editPeminjam').value.trim(),
+                    ruangan: document.getElementById('editRuangan').value.trim(),
+                    tanggal: document.getElementById('editTanggal').value,
+                    jam: document.getElementById('editJam').value.trim(),
+                    keperluan: document.getElementById('editKeperluan').value.trim(),
+                    status: document.getElementById('editStatus').value
+                });
+                closeEditModal();
+                showToast('Perubahan jadwal berhasil disimpan ke Spreadsheet!');
+                await loadData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Simpan Perubahan';
+            }
+        }
+
+        async function quickStatus(id, status) {
             if (!window.isAdminUser) return;
-            const { error } = await sb.from('peminjaman_ruangan').update({ status }).eq('id', id);
-            if (error) return showToast(error.message, true);
-            showToast(`Status diubah menjadi ${status}`);
-            loadData();
+            try {
+                await postToSpreadsheet({ action: 'upsert', id: Number(id), status });
+                showToast(`Status diubah menjadi ${status}`);
+                await loadData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            }
         }
 
         async function deleteRow(id) {
             if (!window.isAdminUser) return;
-            if (!confirm('Hapus jadwal peminjaman ruangan ini?')) return;
-            const { error } = await sb.from('peminjaman_ruangan').delete().eq('id', id);
-            if (error) return showToast(error.message, true);
-            showToast('Jadwal berhasil dihapus!');
-            loadData();
+            if (!confirm(`Hapus permanen jadwal No. ${id} dari Google Spreadsheet?`)) return;
+            try {
+                await postToSpreadsheet({ action: 'delete', id: Number(id) });
+                showToast('Jadwal berhasil dihapus dari Spreadsheet!');
+                await loadData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            }
         }
 
-        document.addEventListener('DOMContentLoaded', loadData);
+        function printMonthlyReport() {
+            const rows = getFilteredRows();
+            if (rows.length === 0) return showToast('Tidak ada data pada bulan/filter yang dipilih untuk dicetak.', true);
+
+            const monthVal = document.getElementById('filterMonth').value;
+            const periodeText = formatBulanLabel(monthVal);
+            const tglCetak = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+            const sortedAsc = [...rows].sort((a, b) => Number(a.id) - Number(b.id));
+            const win = window.open('', '_blank', 'width=950,height=700');
+            win.document.write(`
+                <html>
+                <head>
+                    <title>Laporan Peminjaman Ruangan - ${periodeText}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+                        h2 { margin: 0; font-size: 16px; text-transform: uppercase; color: #0B2545; }
+                        p { margin: 4px 0 14px 0; font-size: 12px; color: #475569; }
+                        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                        th, td { border: 1px solid #94a3b8; padding: 7px 8px; text-align: left; }
+                        th { background-color: #0B2545; color: #ffffff; text-align: center; }
+                        tr:nth-child(even) { background-color: #f8fafc; }
+                        .center { text-align: center; }
+                    </style>
+                </head>
+                <body>
+                    <h2>LAPORAN PEMINJAMAN RUANGAN - POLTEKBANG SURABAYA</h2>
+                    <p>Periode Laporan: <strong>${periodeText}</strong> &nbsp;|&nbsp; Total Kegiatan: <strong>${sortedAsc.length}</strong> &nbsp;|&nbsp; Dicetak: ${tglCetak}</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:36px;">No</th>
+                                <th>Peminjam</th>
+                                <th>Ruangan</th>
+                                <th style="width:85px;">Tanggal</th>
+                                <th style="width:70px;">Jam</th>
+                                <th>Keperluan</th>
+                                <th style="width:75px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sortedAsc.map((r, idx) => `
+                                <tr>
+                                    <td class="center">${idx + 1}</td>
+                                    <td><strong>${r.peminjam || '-'}</strong></td>
+                                    <td>${r.ruangan || '-'}</td>
+                                    <td class="center">${r.tanggal || '-'}</td>
+                                    <td class="center">${r.jam || '-'}</td>
+                                    <td>${r.keperluan || '-'}</td>
+                                    <td class="center">${r.status || '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <script>window.onload = function(){ window.print(); };<\/script>
+                </body>
+                </html>
+            `);
+            win.document.close();
+        }
+
+        function exportMonthlyExcel() {
+            const rows = getFilteredRows();
+            if (rows.length === 0) return showToast('Tidak ada data untuk diekspor.', true);
+
+            const monthVal = document.getElementById('filterMonth').value;
+            const periodeText = formatBulanLabel(monthVal);
+            const sortedAsc = [...rows].sort((a, b) => Number(a.id) - Number(b.id));
+
+            const tableHtml = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <h3>LAPORAN PEMINJAMAN RUANGAN - POLITEKNIK PENERBANGAN SURABAYA</h3>
+                    <p>Periode: ${periodeText}</p>
+                    <table border="1" style="border-collapse:collapse;">
+                        <thead>
+                            <tr style="background-color:#0B2545;color:#FFFFFF;font-weight:bold;">
+                                <th>No.</th>
+                                <th>Peminjam</th>
+                                <th>Ruangan</th>
+                                <th>Tanggal</th>
+                                <th>Jam</th>
+                                <th>Keperluan</th>
+                                <th>Status</th>
+                                <th>History Peminjam</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sortedAsc.map((r, idx) => `
+                                <tr>
+                                    <td align="center">${idx + 1}</td>
+                                    <td>${r.peminjam || '-'}</td>
+                                    <td>${r.ruangan || '-'}</td>
+                                    <td align="center">${r.tanggal || '-'}</td>
+                                    <td align="center">${r.jam || '-'}</td>
+                                    <td>${r.keperluan || '-'}</td>
+                                    <td align="center">${r.status || '-'}</td>
+                                    <td align="center">${r.history || '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob([tableHtml], { type: 'application/vnd.ms-excel' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Laporan_Ruangan_Poltekbang_${monthVal || 'Semua'}.xls`;
+            link.click();
+            showToast('Laporan Excel berhasil diunduh!');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData(false);
+        });
     </script>
 </body>
 </html>
