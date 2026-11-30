@@ -283,6 +283,39 @@
             return `${namaBulan[parseInt(m, 10) - 1] || m} ${y}`;
         }
 
+        function extractYearMonth(rawVal) {
+            const s = String(rawVal || '').trim();
+            if (!s) return '';
+            // Format YYYY-MM-DD atau YYYY/MM/DD
+            const iso = s.match(/^(\d{4})[-/](\d{1,2})/);
+            if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}`;
+            // Format DD/MM/YYYY atau DD-MM-YYYY
+            const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+            if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}`;
+            // Fallback parsing teks Date (misal "Sat Nov 14 2026...")
+            const parsed = new Date(s);
+            if (!isNaN(parsed)) {
+                const y = parsed.getFullYear();
+                const m = String(parsed.getMonth() + 1).padStart(2, '0');
+                return `${y}-${m}`;
+            }
+            return '';
+        }
+
+        function formatTanggalTampil(rawVal) {
+            const s = String(rawVal || '').trim();
+            if (!s) return '-';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            const parsed = new Date(s);
+            if (!isNaN(parsed) && s.includes('GMT')) {
+                const y = parsed.getFullYear();
+                const m = String(parsed.getMonth() + 1).padStart(2, '0');
+                const d = String(parsed.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+            return s;
+        }
+
         function resetMonthFilter() {
             const el = document.getElementById('filterMonth');
             if (el) el.value = '';
@@ -350,6 +383,7 @@
                     if (linkBtn) linkBtn.href = json.spreadsheet_url;
                 }
 
+                // Urutkan nomor dari 1 ke bawah (1, 2, 3, ...)
                 allRows = (json.data || []).sort((a, b) => Number(a.id) - Number(b.id));
 
                 if (badge) {
@@ -383,7 +417,9 @@
             const statusVal = document.getElementById('filterStatus')?.value || '';
 
             return allRows.filter(r => {
-                const matchMonth = !monthVal || String(r.tanggal || '').startsWith(monthVal);
+                // Cek kecocokan bulan baik dari field tanggal maupun fallback ruangan jika kolom sheet bergeser
+                const ymTanggal = extractYearMonth(r.tanggal) || extractYearMonth(r.ruangan);
+                const matchMonth = !monthVal || ymTanggal === monthVal;
                 const matchStatus = !statusVal || String(r.status || '').toLowerCase() === statusVal.toLowerCase();
                 const text = `${r.id} ${r.ruangan || ''} ${r.peminjam || ''} ${r.keperluan || ''} ${r.tanggal || ''}`.toLowerCase();
                 return matchMonth && matchStatus && text.includes(q);
@@ -428,10 +464,10 @@
                     <tr class="hover:bg-slate-50 transition">
                         <td class="p-3.5 text-center font-bold text-slate-600">${r.id}</td>
                         <td class="p-3.5 whitespace-nowrap">
-                            <div class="font-bold text-slate-900">${escapeHtml(r.tanggal || '-')}</div>
+                            <div class="font-bold text-slate-900">${escapeHtml(formatTanggalTampil(r.tanggal))}</div>
                             <div class="text-[11px] font-semibold text-sky-600 mt-0.5">${escapeHtml(r.jam || '-')}</div>
                         </td>
-                        <td class="p-3.5 font-bold text-slate-900">${escapeHtml(r.ruangan || '-')}</td>
+                        <td class="p-3.5 font-bold text-slate-900">${escapeHtml(formatTanggalTampil(r.ruangan))}</td>
                         <td class="p-3.5">
                             <div class="font-bold text-slate-800">${escapeHtml(r.peminjam || '-')}</div>
                             <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
@@ -507,7 +543,7 @@
             document.getElementById('editIdLabel').innerText = item.id;
             document.getElementById('editPeminjam').value = item.peminjam || '';
             document.getElementById('editRuangan').value = item.ruangan || '';
-            document.getElementById('editTanggal').value = item.tanggal || '';
+            document.getElementById('editTanggal').value = formatTanggalTampil(item.tanggal) !== '-' ? formatTanggalTampil(item.tanggal) : '';
             document.getElementById('editJam').value = item.jam || '';
             document.getElementById('editKeperluan').value = item.keperluan || '';
             document.getElementById('editStatus').value = item.status || 'Disetujui';
@@ -622,8 +658,8 @@
                                 <tr>
                                     <td class="center">${idx + 1}</td>
                                     <td><strong>${escapeHtml(r.peminjam || '-')}</strong></td>
-                                    <td>${escapeHtml(r.ruangan || '-')}</td>
-                                    <td class="center">${escapeHtml(r.tanggal || '-')}</td>
+                                    <td>${escapeHtml(formatTanggalTampil(r.ruangan))}</td>
+                                    <td class="center">${escapeHtml(formatTanggalTampil(r.tanggal))}</td>
                                     <td class="center">${escapeHtml(r.jam || '-')}</td>
                                     <td>${escapeHtml(r.keperluan || '-')}</td>
                                     <td class="center">${escapeHtml(r.status || '-')}</td>
@@ -671,8 +707,8 @@
                                 <tr>
                                     <td align="center">${idx + 1}</td>
                                     <td>${escapeHtml(r.peminjam || '-')}</td>
-                                    <td>${escapeHtml(r.ruangan || '-')}</td>
-                                    <td align="center">${escapeHtml(r.tanggal || '-')}</td>
+                                    <td>${escapeHtml(formatTanggalTampil(r.ruangan))}</td>
+                                    <td align="center">${escapeHtml(formatTanggalTampil(r.tanggal))}</td>
                                     <td align="center">${escapeHtml(r.jam || '-')}</td>
                                     <td>${escapeHtml(r.keperluan || '-')}</td>
                                     <td align="center">${escapeHtml(r.status || '-')}</td>
