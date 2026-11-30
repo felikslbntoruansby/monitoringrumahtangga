@@ -32,8 +32,8 @@
 
         <div id="pageHeader"></div>
 
-        <!-- PANEL SINKRONISASI GOOGLE SPREADSHEET RUANGAN -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <!-- PANEL SINKRONISASI GOOGLE SPREADSHEET RUANGAN (KHUSUS ADMIN) -->
+        <div id="adminSyncBar" class="admin-only hidden bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base shrink-0">
                     <i class="fa-solid fa-table"></i>
@@ -62,8 +62,8 @@
             </div>
         </div>
 
-        <!-- KPI RINGKAS RUANGAN -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- KPI RINGKAS RUANGAN (KHUSUS ADMIN) -->
+        <div id="adminKpiSection" class="admin-only hidden grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-sky-600">
                 <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Total Booking Ruangan</p>
                 <p id="statTotal" class="text-3xl font-extrabold text-[#0B2545] mt-1">0</p>
@@ -84,11 +84,17 @@
         <!-- GRID FORM & TABEL RUANGAN -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- FORM BOOKING RUANGAN -->
-            <div class="lg:col-span-4 bg-white p-6 rounded-xl shadow-2xs border border-slate-200">
-                <h2 class="font-extrabold text-base text-[#0B2545] mb-4 flex items-center gap-2">
-                    <i class="fas fa-calendar-plus text-sky-600"></i> Form Booking Ruangan
-                </h2>
+            <!-- FORM BOOKING RUANGAN (ADMIN, TEKNISI & VIEWER) -->
+            <div id="bookingFormWrapper" class="lg:col-span-6 lg:col-start-4 bg-white p-6 rounded-xl shadow-2xs border border-slate-200">
+                <div class="mb-4">
+                    <h2 class="font-extrabold text-base text-[#0B2545] flex items-center gap-2">
+                        <i class="fas fa-calendar-plus text-sky-600"></i> Form Booking Ruangan
+                    </h2>
+                    <p class="text-[11px] text-slate-500 mt-1">
+                        Silakan lengkapi formulir di bawah ini untuk mengajukan peminjaman ruangan kegiatan.
+                    </p>
+                </div>
+
                 <form id="bookingForm" onsubmit="submitBooking(event)" class="space-y-3.5 text-xs">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Nama Peminjam / Unit Kerja *</label>
@@ -123,17 +129,17 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Keperluan / Nama Kegiatan *</label>
-                        <textarea name="keperluan" rows="2" required placeholder="Contoh: Rapat Evaluasi Kurikulum"
+                        <textarea name="keperluan" rows="3" required placeholder="Contoh: Rapat Evaluasi Kurikulum"
                             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
                     </div>
                     <button type="submit" id="btnSubmitBooking" class="w-full py-3 bg-[#0B2545] hover:bg-[#133863] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
-                        <i class="fas fa-paper-plane mr-1"></i> Simpan ke Spreadsheet
+                        <i class="fas fa-paper-plane mr-1"></i> Ajukan Peminjaman Ruangan
                     </button>
                 </form>
             </div>
 
-            <!-- DAFTAR JADWAL PEMINJAMAN RUANGAN -->
-            <div class="lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
+            <!-- DAFTAR JADWAL PEMINJAMAN RUANGAN (KHUSUS ADMIN) -->
+            <div id="adminScheduleSection" class="admin-only hidden lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
                 <!-- TOOLBAR FILTER BULAN & CETAK LAPORAN -->
                 <div class="p-4 border-b border-slate-200 bg-slate-50/70 space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2">
@@ -185,7 +191,7 @@
                                 <th class="p-3.5">Peminjam &amp; History</th>
                                 <th class="p-3.5">Keperluan</th>
                                 <th class="p-3.5">Status</th>
-                                <th class="p-3.5 admin-only text-right">Aksi</th>
+                                <th class="p-3.5 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody" class="divide-y divide-slate-100">
@@ -198,8 +204,8 @@
         </div>
     </main>
 
-    <!-- MODAL EDIT PEMINJAMAN RUANGAN -->
-    <div id="editModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
+    <!-- MODAL EDIT PEMINJAMAN RUANGAN (KHUSUS ADMIN) -->
+    <div id="editModal" class="admin-only fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-200">
             <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
                 <h3 class="font-extrabold text-sm text-[#0B2545]">
@@ -260,6 +266,7 @@
         const RUANGAN_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwTxFpDihDQOXPn0vkm5XgSPCckBFC-oonGnH6VkrVEg3k1YoGpVS-iNTLrqAK5m4te/exec';
 
         let allRows = [];
+        let adminInitialized = false;
 
         function showToast(msg, isErr = false) {
             const el = document.createElement('div');
@@ -277,11 +284,50 @@
         }
 
         function resetMonthFilter() {
-            document.getElementById('filterMonth').value = '';
+            const el = document.getElementById('filterMonth');
+            if (el) el.value = '';
             renderTable();
         }
 
+        function syncRoleLayout() {
+            const isAdmin = Boolean(window.isAdminUser);
+            const syncBar = document.getElementById('adminSyncBar');
+            const kpiSection = document.getElementById('adminKpiSection');
+            const scheduleSection = document.getElementById('adminScheduleSection');
+            const formWrapper = document.getElementById('bookingFormWrapper');
+            const submitBtn = document.getElementById('btnSubmitBooking');
+
+            if (isAdmin) {
+                syncBar?.classList.remove('hidden');
+                kpiSection?.classList.remove('hidden');
+                scheduleSection?.classList.remove('hidden');
+                if (formWrapper) {
+                    formWrapper.classList.remove('lg:col-span-6', 'lg:col-start-4');
+                    formWrapper.classList.add('lg:col-span-4');
+                }
+                if (submitBtn) {
+                    submitBtn.innerHTML = `<i class="fas fa-paper-plane mr-1"></i> Simpan ke Spreadsheet`;
+                }
+                if (!adminInitialized) {
+                    adminInitialized = true;
+                    loadData(false);
+                }
+            } else {
+                // Teknisi & Viewer: hanya mode Form Booking Ruangan di tengah layar
+                syncBar?.remove();
+                kpiSection?.remove();
+                scheduleSection?.remove();
+                document.getElementById('editModal')?.remove();
+                if (formWrapper) {
+                    formWrapper.classList.remove('lg:col-span-4');
+                    formWrapper.classList.add('lg:col-span-6', 'lg:col-start-4');
+                }
+            }
+        }
+
         async function loadData(notify = false) {
+            if (!window.isAdminUser) return;
+
             const btn = document.getElementById('btnRefreshRuangan');
             const badge = document.getElementById('ruanganSyncBadge');
             const desc = document.getElementById('ruanganSyncDesc');
@@ -306,16 +352,22 @@
 
                 allRows = (json.data || []).sort((a, b) => Number(b.id) - Number(a.id));
 
-                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
-                badge.innerText = 'Tersinkronisasi';
-                desc.innerText = `Terhubung ke tab "${json.sheet_name || 'DATA RUANGAN'}" • ${allRows.length} jadwal • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
+                if (badge) {
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+                    badge.innerText = 'Tersinkronisasi';
+                }
+                if (desc) {
+                    desc.innerText = `Terhubung ke tab "${json.sheet_name || 'DATA RUANGAN'}" • ${allRows.length} jadwal • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
+                }
 
                 renderTable();
                 if (notify) showToast(`Berhasil memuat ${allRows.length} jadwal ruangan dari Spreadsheet!`);
             } catch (err) {
-                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
-                badge.innerText = 'Gangguan Koneksi';
-                desc.innerText = err.message;
+                if (badge) {
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
+                    badge.innerText = 'Gangguan Koneksi';
+                }
+                if (desc) desc.innerText = err.message;
                 showToast('Gagal memuat Spreadsheet: ' + err.message, true);
             } finally {
                 if (btn) {
@@ -326,9 +378,9 @@
         }
 
         function getFilteredRows() {
-            const q = (document.getElementById('searchInput').value || '').toLowerCase();
-            const monthVal = document.getElementById('filterMonth').value;
-            const statusVal = document.getElementById('filterStatus').value;
+            const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            const monthVal = document.getElementById('filterMonth')?.value || '';
+            const statusVal = document.getElementById('filterStatus')?.value || '';
 
             return allRows.filter(r => {
                 const matchMonth = !monthVal || String(r.tanggal || '').startsWith(monthVal);
@@ -339,15 +391,16 @@
         }
 
         function renderTable() {
+            if (!window.isAdminUser) return;
+
             const filtered = getFilteredRows();
-            const monthVal = document.getElementById('filterMonth').value;
+            const monthVal = document.getElementById('filterMonth')?.value || '';
 
             document.getElementById('statTotal').innerText = filtered.length;
             document.getElementById('statFilterNote').innerText = formatBulanLabel(monthVal);
             document.getElementById('statDisetujui').innerText = filtered.filter(r => r.status === 'Disetujui').length;
             document.getElementById('statSelesai').innerText = filtered.filter(r => r.status === 'Selesai' || r.status === 'Menunggu').length;
 
-            // Hitung frekuensi peminjam secara dinamis jika kolom H di sheet belum terisi rumus
             const countPerPeminjam = {};
             allRows.forEach(item => {
                 const key = String(item.peminjam || '').trim();
@@ -355,6 +408,8 @@
             });
 
             const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Tidak ada jadwal peminjaman ruangan pada filter ini.</td></tr>`;
                 return;
@@ -368,17 +423,6 @@
 
                 const totalPinjam = countPerPeminjam[String(r.peminjam || '').trim()] || 1;
                 const historyLabel = r.history ? r.history : `Total ${totalPinjam}x pinjam`;
-
-                const aksiHtml = window.isAdminUser
-                    ? `<td class="p-3.5 text-right whitespace-nowrap">
-                        <div class="inline-flex items-center gap-1">
-                            ${r.status !== 'Disetujui' ? `<button onclick="quickStatus(${r.id}, 'Disetujui')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg font-bold cursor-pointer" title="Setujui"><i class="fas fa-check"></i></button>` : ''}
-                            ${r.status !== 'Selesai' ? `<button onclick="quickStatus(${r.id}, 'Selesai')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-bold cursor-pointer" title="Tandai Selesai"><i class="fas fa-flag-checkered"></i></button>` : ''}
-                            <button onclick="openEditModal(${r.id})" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Edit Data"><i class="fas fa-pen"></i></button>
-                            <button onclick="deleteRow(${r.id})" class="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus Data"><i class="fas fa-trash"></i></button>
-                        </div>
-                       </td>`
-                    : '';
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
@@ -398,7 +442,14 @@
                         <td class="p-3.5 whitespace-nowrap">
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(r.status || 'Menunggu')}</span>
                         </td>
-                        ${aksiHtml}
+                        <td class="p-3.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                ${r.status !== 'Disetujui' ? `<button onclick="quickStatus(${r.id}, 'Disetujui')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg font-bold cursor-pointer" title="Setujui"><i class="fas fa-check"></i></button>` : ''}
+                                ${r.status !== 'Selesai' ? `<button onclick="quickStatus(${r.id}, 'Selesai')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-bold cursor-pointer" title="Tandai Selesai"><i class="fas fa-flag-checkered"></i></button>` : ''}
+                                <button onclick="openEditModal(${r.id})" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Edit Data"><i class="fas fa-pen"></i></button>
+                                <button onclick="deleteRow(${r.id})" class="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus Data"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
                     </tr>
                 `;
             }).join('');
@@ -420,8 +471,9 @@
         async function submitBooking(e) {
             e.preventDefault();
             const btn = document.getElementById('btnSubmitBooking');
+            const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...`;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Mengirim...`;
 
             try {
                 const fd = new FormData(e.target);
@@ -431,17 +483,23 @@
 
                 await postToSpreadsheet(payload);
                 e.target.reset();
-                showToast('Peminjaman ruangan berhasil disimpan ke Spreadsheet!');
-                await loadData(false);
+                showToast(window.isAdminUser
+                    ? 'Peminjaman ruangan berhasil disimpan ke Spreadsheet!'
+                    : 'Pengajuan peminjaman ruangan berhasil dikirim & menunggu konfirmasi Admin!');
+
+                if (window.isAdminUser) {
+                    await loadData(false);
+                }
             } catch (err) {
                 showToast(err.message, true);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i class="fas fa-paper-plane mr-1"></i> Simpan ke Spreadsheet`;
+                btn.innerHTML = originalHtml;
             }
         }
 
         function openEditModal(id) {
+            if (!window.isAdminUser) return;
             const item = allRows.find(r => Number(r.id) === Number(id));
             if (!item) return;
 
@@ -461,12 +519,14 @@
 
         function closeEditModal() {
             const modal = document.getElementById('editModal');
+            if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
         async function submitEdit(e) {
             e.preventDefault();
+            if (!window.isAdminUser) return;
             const btn = document.getElementById('btnSaveEdit');
             btn.disabled = true;
             btn.innerText = 'Menyimpan...';
@@ -517,6 +577,7 @@
         }
 
         function printMonthlyReport() {
+            if (!window.isAdminUser) return;
             const rows = getFilteredRows();
             if (rows.length === 0) return showToast('Tidak ada data pada bulan/filter yang dipilih untuk dicetak.', true);
 
@@ -560,12 +621,12 @@
                             ${sortedAsc.map((r, idx) => `
                                 <tr>
                                     <td class="center">${idx + 1}</td>
-                                    <td><strong>${r.peminjam || '-'}</strong></td>
-                                    <td>${r.ruangan || '-'}</td>
-                                    <td class="center">${r.tanggal || '-'}</td>
-                                    <td class="center">${r.jam || '-'}</td>
-                                    <td>${r.keperluan || '-'}</td>
-                                    <td class="center">${r.status || '-'}</td>
+                                    <td><strong>${escapeHtml(r.peminjam || '-')}</strong></td>
+                                    <td>${escapeHtml(r.ruangan || '-')}</td>
+                                    <td class="center">${escapeHtml(r.tanggal || '-')}</td>
+                                    <td class="center">${escapeHtml(r.jam || '-')}</td>
+                                    <td>${escapeHtml(r.keperluan || '-')}</td>
+                                    <td class="center">${escapeHtml(r.status || '-')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -578,6 +639,7 @@
         }
 
         function exportMonthlyExcel() {
+            if (!window.isAdminUser) return;
             const rows = getFilteredRows();
             if (rows.length === 0) return showToast('Tidak ada data untuk diekspor.', true);
 
@@ -608,13 +670,13 @@
                             ${sortedAsc.map((r, idx) => `
                                 <tr>
                                     <td align="center">${idx + 1}</td>
-                                    <td>${r.peminjam || '-'}</td>
-                                    <td>${r.ruangan || '-'}</td>
-                                    <td align="center">${r.tanggal || '-'}</td>
-                                    <td align="center">${r.jam || '-'}</td>
-                                    <td>${r.keperluan || '-'}</td>
-                                    <td align="center">${r.status || '-'}</td>
-                                    <td align="center">${r.history || '-'}</td>
+                                    <td>${escapeHtml(r.peminjam || '-')}</td>
+                                    <td>${escapeHtml(r.ruangan || '-')}</td>
+                                    <td align="center">${escapeHtml(r.tanggal || '-')}</td>
+                                    <td align="center">${escapeHtml(r.jam || '-')}</td>
+                                    <td>${escapeHtml(r.keperluan || '-')}</td>
+                                    <td align="center">${escapeHtml(r.status || '-')}</td>
+                                    <td align="center">${escapeHtml(r.history || '-')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -631,9 +693,8 @@
             showToast('Laporan Excel berhasil diunduh!');
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            loadData(false);
-        });
+        window.addEventListener('roleApplied', syncRoleLayout);
+        document.addEventListener('DOMContentLoaded', syncRoleLayout);
     </script>
 </body>
 </html>

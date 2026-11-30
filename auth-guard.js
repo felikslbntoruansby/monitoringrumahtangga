@@ -8,6 +8,7 @@ const ADMIN_ONLY_PAGES = ['utilitas-kendaraan.html'];
 
 let currentUser = null;
 let userRole = 'VIEWER';
+window.currentUserRole = 'VIEWER';
 window.isAdminUser = false;
 window.isTeknisiUser = false;
 
@@ -43,6 +44,7 @@ function resolveRoleFromUser(user) {
 
 function setRoleFlags(role) {
   userRole = role;
+  window.currentUserRole = role;
   window.isAdminUser = (role === 'ADMIN');
   window.isTeknisiUser = (role === 'TEKNISI' || role === 'ADMIN');
 }
@@ -76,6 +78,8 @@ function applyRoleUI(role) {
       </span>
     `;
   }
+
+  window.dispatchEvent(new CustomEvent('roleApplied', { detail: { role: upperRole } }));
 }
 
 function isPageBlockedForRole(role) {
