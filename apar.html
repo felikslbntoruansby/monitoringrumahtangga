@@ -35,136 +35,201 @@
 
         <div id="pageHeader"></div>
 
-        <!-- PANEL SINKRONISASI GOOGLE SPREADSHEET APAR -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-base shrink-0">
-                    <i class="fa-solid fa-arrows-rotate"></i>
-                </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-extrabold text-[#0B2545]">Sinkronisasi Google Spreadsheet APAR (Table 1)</span>
-                        <span id="aparSyncBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Terhubung</span>
+        <!-- FORM PELAPORAN KONDISI / KENDALA APAR (KHUSUS TEKNISI & VIEWER) -->
+        <div id="nonAdminAparReportSection" class="hidden max-w-2xl mx-auto bg-white p-6 rounded-2xl shadow-2xs border border-slate-200">
+            <div class="mb-5 border-b border-slate-100 pb-4">
+                <h2 class="font-extrabold text-base text-[#0B2545] flex items-center gap-2">
+                    <i class="fas fa-fire-extinguisher text-rose-600"></i> Form Pelaporan Kondisi / Inspeksi APAR
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">
+                    Laporkan temuan kondisi tabung APAR di lapangan (tekanan drop, segel rusak, habis dipakai, expired, atau hilang) kepada Admin.
+                </p>
+            </div>
+
+            <form id="aparReportForm" onsubmit="submitAparReport(event)" class="space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Pelapor / Unit Kerja *</label>
+                        <input type="text" name="pelapor" required placeholder="Contoh: Petugas Jaga / Teknisi"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
-                    <p id="aparSyncDesc" class="text-[11px] text-slate-500 mt-0.5">
-                        Terhubung dua arah dengan Google Spreadsheet APAR &amp; kartu kendali QR unit.
-                    </p>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Kode Gedung / Ruangan *</label>
+                        <input type="text" name="kode_ruangan" required placeholder="Contoh: GU / GSG / HANGGAR"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    </div>
                 </div>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <a id="btnOpenAparSheet" href="https://docs.google.com/spreadsheets" target="_blank"
-                   class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-up-right-from-square"></i> Spreadsheet
-                </a>
-
-                <button onclick="syncFromSpreadsheet(true)" id="btnSyncAparSheet"
-                        class="admin-only px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data Sheet
-                </button>
-
-                <button onclick="fetchAparData(true)"
-                        class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-rotate"></i> Refresh
-                </button>
-            </div>
-        </div>
-
-        <!-- BANNER PERINGATAN KADALUARSA -->
-        <div id="expiryAlertBanner" class="hidden bg-amber-50 border-l-4 border-amber-500 rounded-xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                    <i class="fas fa-triangle-exclamation text-lg"></i>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nomor Titik APAR (Jika Tahu)</label>
+                        <input type="number" name="no_urut" placeholder="Contoh: 12 (opsional)"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Lokasi Titik APAR *</label>
+                        <input type="text" name="nama_lokasi" required placeholder="Contoh: Lorong Ruang Rapat Lt. 2"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                    </div>
                 </div>
+
                 <div>
-                    <h3 class="text-xs font-extrabold uppercase text-amber-900">Peringatan Masa Berlaku & Kondisi Tabung APAR</h3>
-                    <p id="expiryAlertText" class="text-xs text-amber-800 mt-0.5">-</p>
+                    <label class="block font-bold text-slate-700 mb-1">Status Temuan Kondisi APAR *</label>
+                    <select name="kondisi" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                        <option value="Tekanan Drop / Jarum Merah">Tekanan Drop / Jarum Merah</option>
+                        <option value="Tabung Expired / Kadaluarsa">Tabung Expired / Kadaluarsa</option>
+                        <option value="Tabung Rusak / Selang Bocor / Segel Putus">Tabung Rusak / Selang Bocor / Segel Putus</option>
+                        <option value="Tabung Habis Digunakan">Tabung Habis Digunakan</option>
+                        <option value="Tabung Tidak Ada di Lokasi">Tabung Tidak Ada di Lokasi</option>
+                        <option value="Inspeksi Normal / Baik">Inspeksi Normal / Kondisi Baik</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Detail Keterangan Laporan *</label>
+                    <textarea name="catatan" rows="3" required placeholder="Tuliskan detail kondisi tabung APAR di lokasi tersebut..."
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+                </div>
+
+                <button type="submit" id="btnSubmitAparReport" class="w-full py-3 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
+                    <i class="fas fa-paper-plane mr-1"></i> Kirim Laporan Kondisi APAR
+                </button>
+            </form>
+        </div>
+
+        <!-- AREA MONITORING & DATA APAR (KHUSUS ADMIN) -->
+        <div id="adminAparMonitoringArea" class="admin-only hidden space-y-6">
+            <!-- PANEL SINKRONISASI GOOGLE SPREADSHEET APAR -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-base shrink-0">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-extrabold text-[#0B2545]">Sinkronisasi Google Spreadsheet APAR (Table 1)</span>
+                            <span id="aparSyncBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Terhubung</span>
+                        </div>
+                        <p id="aparSyncDesc" class="text-[11px] text-slate-500 mt-0.5">
+                            Terhubung dua arah dengan Google Spreadsheet APAR &amp; kartu kendali QR unit.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <a id="btnOpenAparSheet" href="https://docs.google.com/spreadsheets" target="_blank"
+                       class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-up-right-from-square"></i> Spreadsheet
+                    </a>
+
+                    <button onclick="syncFromSpreadsheet(true)" id="btnSyncAparSheet"
+                            class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data Sheet
+                    </button>
+
+                    <button onclick="fetchAparData(true)"
+                            class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
                 </div>
             </div>
-            <button onclick="filterExpiryOnly()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition cursor-pointer">
-                Tampilkan Daftar Prioritas
-            </button>
-        </div>
 
-        <!-- RINGKASAN STATISTIK -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#0B2545]">
-                <p class="text-xs text-slate-500 font-semibold uppercase">Total Titik Lokasi</p>
-                <p id="statTotalTitik" class="text-2xl font-extrabold text-[#0B2545] mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
-                <p class="text-xs text-emerald-600 font-semibold uppercase">Total Tabung (QTY)</p>
-                <p id="statTotalQty" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-slate-500">
-                <p class="text-xs text-slate-500 font-semibold uppercase">Titik Kosong / Tidak Ada</p>
-                <p id="statKosong" class="text-2xl font-extrabold text-slate-600 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-rose-600">
-                <p class="text-xs text-rose-600 font-semibold uppercase">Expired / H-30 / Perhatian</p>
-                <p id="statPerhatian" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
-            </div>
-        </div>
-
-        <!-- TOOLBAR PENCARIAN, CETAK QR MASSAL & EKSPOR LAPORAN -->
-        <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 flex flex-wrap justify-between items-center gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-                <select id="filterStatus" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 bg-white focus:ring-2 focus:ring-red-500 focus:outline-none">
-                    <option value="">Semua Keterangan</option>
-                    <option value="ADA">Unit Tersedia (QTY &gt; 0)</option>
-                    <option value="KOSONG">Tidak Ada (QTY = 0)</option>
-                    <option value="EXPIRED_SOON">Akan Expired (&le; 30 Hari) &amp; Expired</option>
-                    <option value="PERHATIAN">Semua Perlu Perhatian</option>
-                </select>
-
-                <button onclick="openBatchQrModal()" class="px-3.5 py-2 bg-[#0B2545] hover:bg-[#133863] text-white rounded-lg text-xs font-bold transition cursor-pointer">
-                    <i class="fas fa-qrcode mr-1"></i> Cetak QR Massal
-                </button>
-
-                <button onclick="exportExcelReport()" class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition cursor-pointer">
-                    <i class="fas fa-file-excel mr-1"></i> Ekspor Laporan Excel
-                </button>
-            </div>
-            <div class="relative w-full md:w-72">
-                <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-sm"></i>
-                <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="Cari lokasi, kode, jenis APAR..."
-                    class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-red-500 focus:outline-none">
-            </div>
-        </div>
-
-        <!-- TAB KODE RUANGAN / GEDUNG & TABEL -->
-        <div class="bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
-            <div id="tabContainer" class="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-2">
-                <button onclick="switchTab('ALL')" id="tab-ALL" class="tab-btn px-4 py-3 text-xs font-medium text-slate-600 whitespace-nowrap tab-active">
-                    SEMUA LOKASI
+            <!-- BANNER PERINGATAN KADALUARSA -->
+            <div id="expiryAlertBanner" class="hidden bg-amber-50 border-l-4 border-amber-500 rounded-xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i class="fas fa-triangle-exclamation text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase text-amber-900">Peringatan Masa Berlaku &amp; Kondisi Tabung APAR</h3>
+                        <p id="expiryAlertText" class="text-xs text-amber-800 mt-0.5">-</p>
+                    </div>
+                </div>
+                <button onclick="filterExpiryOnly()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition cursor-pointer">
+                    Tampilkan Daftar Prioritas
                 </button>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-amber-50/90 text-slate-700 text-[11px] uppercase border-b border-slate-200">
-                            <th class="p-3 font-extrabold text-center w-14">No.</th>
-                            <th class="p-3 font-extrabold">Nama Lokasi</th>
-                            <th class="p-3 font-extrabold text-center">Kode Ruangan</th>
-                            <th class="p-3 font-extrabold text-center">Jenis APAR</th>
-                            <th class="p-3 font-extrabold text-center">Isi Tabung</th>
-                            <th class="p-3 font-extrabold text-center">Masa Berlaku</th>
-                            <th class="p-3 font-extrabold text-center">QTY</th>
-                            <th class="p-3 font-extrabold">Keterangan</th>
-                            <th class="p-3 font-extrabold text-center">QR Code</th>
-                        </tr>
-                    </thead>
-                    <tbody id="aparTableBody" class="divide-y divide-slate-200 text-xs">
-                        <tr><td colspan="9" class="p-8 text-center text-slate-400">Memuat data APAR...</td></tr>
-                    </tbody>
-                </table>
+            <!-- RINGKASAN STATISTIK -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#0B2545]">
+                    <p class="text-xs text-slate-500 font-semibold uppercase">Total Titik Lokasi</p>
+                    <p id="statTotalTitik" class="text-2xl font-extrabold text-[#0B2545] mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
+                    <p class="text-xs text-emerald-600 font-semibold uppercase">Total Tabung (QTY)</p>
+                    <p id="statTotalQty" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-slate-500">
+                    <p class="text-xs text-slate-500 font-semibold uppercase">Titik Kosong / Tidak Ada</p>
+                    <p id="statKosong" class="text-2xl font-extrabold text-slate-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-rose-600">
+                    <p class="text-xs text-rose-600 font-semibold uppercase">Expired / H-30 / Perhatian</p>
+                    <p id="statPerhatian" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+                </div>
+            </div>
+
+            <!-- TOOLBAR PENCARIAN, CETAK QR MASSAL & EKSPOR LAPORAN -->
+            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="filterStatus" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 bg-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                        <option value="">Semua Keterangan</option>
+                        <option value="ADA">Unit Tersedia (QTY &gt; 0)</option>
+                        <option value="KOSONG">Tidak Ada (QTY = 0)</option>
+                        <option value="EXPIRED_SOON">Akan Expired (&le; 30 Hari) &amp; Expired</option>
+                        <option value="PERHATIAN">Semua Perlu Perhatian</option>
+                    </select>
+
+                    <button onclick="openBatchQrModal()" class="px-3.5 py-2 bg-[#0B2545] hover:bg-[#133863] text-white rounded-lg text-xs font-bold transition cursor-pointer">
+                        <i class="fas fa-qrcode mr-1"></i> Cetak QR Massal
+                    </button>
+
+                    <button onclick="exportExcelReport()" class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition cursor-pointer">
+                        <i class="fas fa-file-excel mr-1"></i> Ekspor Laporan Excel
+                    </button>
+                </div>
+                <div class="relative w-full md:w-72">
+                    <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="Cari lokasi, kode, jenis APAR..."
+                        class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-red-500 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- TAB KODE RUANGAN / GEDUNG & TABEL -->
+            <div class="bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
+                <div id="tabContainer" class="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-2">
+                    <button onclick="switchTab('ALL')" id="tab-ALL" class="tab-btn px-4 py-3 text-xs font-medium text-slate-600 whitespace-nowrap tab-active">
+                        SEMUA LOKASI
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-amber-50/90 text-slate-700 text-[11px] uppercase border-b border-slate-200">
+                                <th class="p-3 font-extrabold text-center w-14">No.</th>
+                                <th class="p-3 font-extrabold">Nama Lokasi</th>
+                                <th class="p-3 font-extrabold text-center">Kode Ruangan</th>
+                                <th class="p-3 font-extrabold text-center">Jenis APAR</th>
+                                <th class="p-3 font-extrabold text-center">Isi Tabung</th>
+                                <th class="p-3 font-extrabold text-center">Masa Berlaku</th>
+                                <th class="p-3 font-extrabold text-center">QTY</th>
+                                <th class="p-3 font-extrabold">Keterangan</th>
+                                <th class="p-3 font-extrabold text-center">QR Code</th>
+                            </tr>
+                        </thead>
+                        <tbody id="aparTableBody" class="divide-y divide-slate-200 text-xs">
+                            <tr><td colspan="9" class="p-8 text-center text-slate-400">Memuat data APAR...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </main>
 
-    <!-- MODAL QR TUNGGAL -->
-    <div id="qrModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
+    <!-- MODAL QR TUNGGAL (KHUSUS ADMIN) -->
+    <div id="qrModal" class="admin-only fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-xs rounded-2xl p-6 text-center shadow-2xl border border-slate-200">
             <div class="text-[10px] font-bold uppercase tracking-widest text-red-700">Poltekbang Surabaya</div>
             <h3 id="qrTitle" class="font-extrabold text-base text-slate-900 mt-1">APAR No. 1</h3>
@@ -182,8 +247,8 @@
         </div>
     </div>
 
-    <!-- MODAL CETAK QR MASSAL -->
-    <div id="batchQrModal" class="fixed inset-0 bg-slate-900/80 hidden items-center justify-center z-50 p-4">
+    <!-- MODAL CETAK QR MASSAL (KHUSUS ADMIN) -->
+    <div id="batchQrModal" class="admin-only fixed inset-0 bg-slate-900/80 hidden items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh]">
             <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3 no-print">
                 <div>
@@ -212,6 +277,7 @@
 
         let allAparRows = [];
         let currentTab = 'ALL';
+        let adminInitialized = false;
 
         function showToast(msg, isErr = false) {
             const el = document.createElement('div');
@@ -219,6 +285,78 @@
             el.innerText = msg;
             document.getElementById('toast').appendChild(el);
             setTimeout(() => el.remove(), 4500);
+        }
+
+        function syncRoleLayout() {
+            const isAdmin = Boolean(window.isAdminUser);
+            const adminArea = document.getElementById('adminAparMonitoringArea');
+            const reportSection = document.getElementById('nonAdminAparReportSection');
+
+            if (isAdmin) {
+                reportSection?.remove();
+                adminArea?.classList.remove('hidden');
+                if (!adminInitialized) {
+                    adminInitialized = true;
+                    fetchAparData(false);
+                    detectSpreadsheetLink();
+                }
+            } else {
+                // Teknisi & Viewer: hanya mode Form Pelaporan Kondisi APAR
+                adminArea?.remove();
+                document.getElementById('qrModal')?.remove();
+                document.getElementById('batchQrModal')?.remove();
+                reportSection?.classList.remove('hidden');
+            }
+        }
+
+        async function submitAparReport(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmitAparReport');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Mengirim Laporan...`;
+
+            try {
+                const fd = new FormData(e.target);
+                const raw = Object.fromEntries(fd.entries());
+                const keteranganText = `Lapor (${raw.pelapor.trim()}): ${raw.kondisi} - ${raw.catatan.trim()}`;
+
+                if (raw.no_urut && String(raw.no_urut).trim() !== '') {
+                    const noUrut = Number(raw.no_urut);
+                    const { error } = await sb
+                        .from('apar')
+                        .update({ keterangan: keteranganText })
+                        .eq('no_urut', noUrut);
+                    if (error) throw error;
+                } else {
+                    const { data: maxRow } = await sb
+                        .from('apar')
+                        .select('no_urut')
+                        .order('no_urut', { ascending: false })
+                        .limit(1);
+                    const nextNo = (maxRow && maxRow.length > 0 ? Number(maxRow[0].no_urut) : 182) + 1;
+
+                    const { error } = await sb.from('apar').insert([{
+                        no_urut: nextNo,
+                        nama_lokasi: raw.nama_lokasi.trim(),
+                        kode_ruangan: raw.kode_ruangan.trim().toUpperCase(),
+                        jenis_apar: '-',
+                        isi_tabung: '-',
+                        masa_berlaku: '-',
+                        qty: 1,
+                        keterangan: keteranganText
+                    }]);
+                    if (error) throw error;
+                }
+
+                e.target.reset();
+                showToast('Laporan kondisi APAR berhasil dikirim ke Admin!');
+            } catch (err) {
+                showToast('Gagal mengirim laporan APAR: ' + err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
         }
 
         function getExpiryStatus(r) {
@@ -252,12 +390,11 @@
                     const linkBtn = document.getElementById('btnOpenAparSheet');
                     if (linkBtn) linkBtn.href = json.spreadsheet_url;
                 }
-            } catch (e) {
-                // Tetap gunakan link default jika deployment Apps Script belum diperbarui
-            }
+            } catch (e) {}
         }
 
         async function syncFromSpreadsheet(notify = true) {
+            if (!window.isAdminUser) return;
             const btn = document.getElementById('btnSyncAparSheet');
             const badge = document.getElementById('aparSyncBadge');
             const desc = document.getElementById('aparSyncDesc');
@@ -301,6 +438,7 @@
         }
 
         async function fetchAparData(notify = false) {
+            if (!window.isAdminUser) return;
             const { data, error } = await sb
                 .from('apar')
                 .select('*')
@@ -392,6 +530,7 @@
         }
 
         function renderTable() {
+            if (!window.isAdminUser) return;
             const filtered = getFilteredRows();
             const tbody = document.getElementById('aparTableBody');
 
@@ -491,7 +630,7 @@
                         <h2 style="margin:4px 0;font-size:16px;">${title}</h2>
                         <p style="font-size:11px;color:#475569;margin-bottom:12px;">${sub}</p>
                         <img src="${imgSrc}" style="width:160px;height:160px;" />
-                        <div style="font-size:10px;margin-top:8px;color:#64748b;">Scan untuk Kartu Kendali & Lapor Kondisi</div>
+                        <div style="font-size:10px;margin-top:8px;color:#64748b;">Scan untuk Kartu Kendali &amp; Lapor Kondisi</div>
                     </div>
                     <script>window.onload=function(){window.print();window.close();}<\/script>
                 </body></html>
@@ -552,7 +691,7 @@
                 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
                 <head><meta charset="UTF-8"></head>
                 <body>
-                    <h3>REKAPITULASI DATA & KONDISI APAR - POLITEKNIK PENERBANGAN SURABAYA</h3>
+                    <h3>REKAPITULASI DATA &amp; KONDISI APAR - POLITEKNIK PENERBANGAN SURABAYA</h3>
                     <p>Tanggal Cetak: ${tgl} | Filter Gedung: ${currentTab}</p>
                     <table border="1" style="border-collapse:collapse;">
                         <thead>
@@ -571,13 +710,13 @@
                             ${rows.map(r => `
                                 <tr>
                                     <td align="center">${r.no_urut}</td>
-                                    <td>${r.nama_lokasi || '-'}</td>
-                                    <td align="center">${r.kode_ruangan || '-'}</td>
-                                    <td align="center">${r.jenis_apar || '-'}</td>
-                                    <td align="center">${r.isi_tabung || '-'}</td>
-                                    <td align="center">${r.masa_berlaku || '-'}</td>
+                                    <td>${escapeHtml(r.nama_lokasi || '-')}</td>
+                                    <td align="center">${escapeHtml(r.kode_ruangan || '-')}</td>
+                                    <td align="center">${escapeHtml(r.jenis_apar || '-')}</td>
+                                    <td align="center">${escapeHtml(r.isi_tabung || '-')}</td>
+                                    <td align="center">${escapeHtml(r.masa_berlaku || '-')}</td>
                                     <td align="center">${Number(r.qty) || 0}</td>
-                                    <td>${r.keterangan || '-'}</td>
+                                    <td>${escapeHtml(r.keterangan || '-')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -594,10 +733,8 @@
             showToast('Laporan Excel berhasil diunduh!');
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            fetchAparData(false);
-            detectSpreadsheetLink();
-        });
+        window.addEventListener('roleApplied', syncRoleLayout);
+        document.addEventListener('DOMContentLoaded', syncRoleLayout);
     </script>
 </body>
 </html>

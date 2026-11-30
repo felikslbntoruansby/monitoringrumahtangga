@@ -24,88 +24,161 @@
 
         <div id="pageHeader"></div>
 
-        <!-- STATISTIK RINGKAS -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#0B2545]">
-                <p class="text-xs text-slate-500 font-semibold uppercase">Total Unit AC</p>
-                <p id="statTotalUnit" class="text-2xl font-extrabold text-[#0B2545] mt-1">0</p>
+        <!-- FORM PELAPORAN KENDALA / MAINTENANCE AC (KHUSUS TEKNISI & VIEWER) -->
+        <div id="nonAdminAcReportSection" class="hidden max-w-2xl mx-auto bg-white p-6 rounded-2xl shadow-2xs border border-slate-200">
+            <div class="mb-5 border-b border-slate-100 pb-4">
+                <h2 class="font-extrabold text-base text-[#0B2545] flex items-center gap-2">
+                    <i class="fas fa-snowflake text-sky-600"></i> Form Pelaporan Kondisi / Kendala Unit AC
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">
+                    Laporkan keluhan unit AC (tidak dingin, bocor air, mati total, atau jadwal cuci rutin) agar segera ditindaklanjuti oleh Admin &amp; Tim Pemeliharaan.
+                </p>
             </div>
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
-                <p class="text-xs text-emerald-600 font-semibold uppercase">Kondisi Baik / Dingin</p>
-                <p id="statBaik" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-amber-500">
-                <p class="text-xs text-amber-600 font-semibold uppercase">Proses Servis</p>
-                <p id="statProses" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-rose-600">
-                <p class="text-xs text-red-600 font-semibold uppercase">Unit Rusak / Trouble</p>
-                <p id="statRusak" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-cyan-600 col-span-2 md:col-span-1">
-                <p class="text-xs text-sky-600 font-semibold uppercase">Jadwal Bulan Ini</p>
-                <p id="statBulanIni" class="text-2xl font-extrabold text-sky-600 mt-1">0</p>
-            </div>
-        </div>
 
-        <!-- TOOLBAR PENCARIAN -->
-        <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 flex justify-end items-center">
-            <div class="relative w-full md:w-80">
-                <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-sm"></i>
-                <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="Cari kode AC, gedung, ruang, merk..."
-                    class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
-            </div>
-        </div>
+            <form id="acReportForm" onsubmit="submitAcReport(event)" class="space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Pelapor / Unit Kerja *</label>
+                        <input type="text" name="pelapor" required placeholder="Contoh: Staf Akademik / Teknisi Gedung"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Kategori Gedung *</label>
+                        <select name="kategori_gedung" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                            <option value="G. UMUM">G. UMUM</option>
+                            <option value="G. LAB">G. LAB</option>
+                            <option value="G. ASRAMA">G. ASRAMA</option>
+                            <option value="G. TPU">G. TPU</option>
+                        </select>
+                    </div>
+                </div>
 
-        <!-- TAB KATEGORI GEDUNG -->
-        <div class="bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
-            <div class="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-2">
-                <button onclick="switchTab('G. UMUM')" id="tab-G. UMUM" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap tab-active">G. UMUM</button>
-                <button onclick="switchTab('G. LAB')" id="tab-G. LAB" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap">G. LAB</button>
-                <button onclick="switchTab('G. ASRAMA')" id="tab-G. ASRAMA" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap">G. ASRAMA</button>
-                <button onclick="switchTab('G. TPU')" id="tab-G. TPU" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap">G. TPU</button>
-                <button onclick="switchTab('MONTHLY')" id="tab-MONTHLY" class="tab-btn px-5 py-3.5 text-sm font-medium text-sky-700 whitespace-nowrap">
-                    <i class="fas fa-calendar-alt mr-1"></i> JADWAL BULANAN
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Kode Unit AC (Jika Ada)</label>
+                        <input type="text" name="kode_unit" placeholder="Contoh: AC-GU-01 (kosongkan jika tidak tahu)"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Ruangan / Lantai *</label>
+                        <input type="text" name="ruang" required placeholder="Contoh: Ruang Rapat Lt. 2"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Kondisi Unit AC *</label>
+                        <select name="status" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                            <option value="RUSAK">Rusak / Tidak Dingin / Bocor</option>
+                            <option value="Proses">Perlu Cuci / Servis Berkala</option>
+                            <option value="BAIK">Sudah Dikerjakan / Kondisi Baik (Laporan Teknisi)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal Laporan *</label>
+                        <input type="date" name="tgl_servis" id="acReportDate" required
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Keterangan Keluhan / Tindakan *</label>
+                    <textarea name="jenis_pekerjaan" rows="3" required placeholder="Jelaskan detail keluhan atau pekerjaan maintenance yang dilakukan..."
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+                </div>
+
+                <button type="submit" id="btnSubmitAcReport" class="w-full py-3 bg-[#0B2545] hover:bg-[#133863] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
+                    <i class="fas fa-paper-plane mr-1"></i> Kirim Laporan Unit AC
                 </button>
+            </form>
+        </div>
+
+        <!-- AREA MONITORING & DATA UNIT AC (KHUSUS ADMIN) -->
+        <div id="adminAcMonitoringArea" class="admin-only hidden space-y-6">
+            <!-- STATISTIK RINGKAS -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#0B2545]">
+                    <p class="text-xs text-slate-500 font-semibold uppercase">Total Unit AC</p>
+                    <p id="statTotalUnit" class="text-2xl font-extrabold text-[#0B2545] mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
+                    <p class="text-xs text-emerald-600 font-semibold uppercase">Kondisi Baik / Dingin</p>
+                    <p id="statBaik" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-amber-500">
+                    <p class="text-xs text-amber-600 font-semibold uppercase">Proses Servis</p>
+                    <p id="statProses" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-rose-600">
+                    <p class="text-xs text-red-600 font-semibold uppercase">Unit Rusak / Trouble</p>
+                    <p id="statRusak" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-cyan-600 col-span-2 md:col-span-1">
+                    <p class="text-xs text-sky-600 font-semibold uppercase">Jadwal Bulan Ini</p>
+                    <p id="statBulanIni" class="text-2xl font-extrabold text-sky-600 mt-1">0</p>
+                </div>
             </div>
 
-            <!-- FILTER BULAN -->
-            <div id="monthlyFilterBar" class="hidden p-4 bg-sky-50/70 border-b border-slate-200 flex items-center gap-3">
-                <label class="text-sm font-semibold text-slate-700">Pilih Bulan Cuci / Servis:</label>
-                <input type="month" id="monthPicker" onchange="renderMonthlyView()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+            <!-- TOOLBAR PENCARIAN -->
+            <div class="bg-white p-4 rounded-xl shadow-2xs border border-slate-200 flex justify-end items-center">
+                <div class="relative w-full md:w-80">
+                    <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="Cari kode AC, gedung, ruang, merk..."
+                        class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                </div>
             </div>
 
-            <!-- TABEL MATRIKS UNIT AC -->
-            <div id="matrixView" class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
-                            <th class="p-3 font-bold sticky left-0 bg-slate-100 z-10">Kode & Lokasi Unit AC</th>
-                            <th class="p-3 font-bold">Spesifikasi Unit</th>
-                            <th class="p-3 font-bold text-center">Matriks Jadwal Cuci / Servis AC</th>
-                            <th class="p-3 font-bold text-center">Lihat QR</th>
-                        </tr>
-                    </thead>
-                    <tbody id="acTableBody" class="divide-y divide-slate-200 text-sm">
-                        <tr><td colspan="4" class="p-8 text-center text-slate-400">Memuat data unit AC...</td></tr>
-                    </tbody>
-                </table>
-            </div>
+            <!-- TAB KATEGORI GEDUNG -->
+            <div class="bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
+                <div class="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-2">
+                    <button onclick="switchTab('G. UMUM')" id="tab-G. UMUM" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap tab-active">G. UMUM</button>
+                    <button onclick="switchTab('G. LAB')" id="tab-G. LAB" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap">G. LAB</button>
+                    <button onclick="switchTab('G. ASRAMA')" id="tab-G. ASRAMA" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap">G. ASRAMA</button>
+                    <button onclick="switchTab('G. TPU')" id="tab-G. TPU" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 whitespace-nowrap">G. TPU</button>
+                    <button onclick="switchTab('MONTHLY')" id="tab-MONTHLY" class="tab-btn px-5 py-3.5 text-sm font-medium text-sky-700 whitespace-nowrap">
+                        <i class="fas fa-calendar-alt mr-1"></i> JADWAL BULANAN
+                    </button>
+                </div>
 
-            <!-- TABEL JADWAL BULANAN -->
-            <div id="monthlyView" class="hidden overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
-                            <th class="p-3 font-bold">Tanggal Servis</th>
-                            <th class="p-3 font-bold">Kode Unit</th>
-                            <th class="p-3 font-bold">Gedung / Ruang</th>
-                            <th class="p-3 font-bold">Merk & Kapasitas</th>
-                            <th class="p-3 font-bold">Pekerjaan & Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="monthlyTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
-                </table>
+                <!-- FILTER BULAN -->
+                <div id="monthlyFilterBar" class="hidden p-4 bg-sky-50/70 border-b border-slate-200 flex items-center gap-3">
+                    <label class="text-sm font-semibold text-slate-700">Pilih Bulan Cuci / Servis:</label>
+                    <input type="month" id="monthPicker" onchange="renderMonthlyView()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+                </div>
+
+                <!-- TABEL MATRIKS UNIT AC -->
+                <div id="matrixView" class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                <th class="p-3 font-bold sticky left-0 bg-slate-100 z-10">Kode &amp; Lokasi Unit AC</th>
+                                <th class="p-3 font-bold">Spesifikasi Unit</th>
+                                <th class="p-3 font-bold text-center">Matriks Jadwal Cuci / Servis AC</th>
+                                <th class="p-3 font-bold text-center">Lihat QR</th>
+                            </tr>
+                        </thead>
+                        <tbody id="acTableBody" class="divide-y divide-slate-200 text-sm">
+                            <tr><td colspan="4" class="p-8 text-center text-slate-400">Memuat data unit AC...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- TABEL JADWAL BULANAN -->
+                <div id="monthlyView" class="hidden overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                <th class="p-3 font-bold">Tanggal Servis</th>
+                                <th class="p-3 font-bold">Kode Unit</th>
+                                <th class="p-3 font-bold">Gedung / Ruang</th>
+                                <th class="p-3 font-bold">Merk &amp; Kapasitas</th>
+                                <th class="p-3 font-bold">Pekerjaan &amp; Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </main>
@@ -115,6 +188,7 @@
     <script>
         let allAcRows = [];
         let currentTab = 'G. UMUM';
+        let adminInitialized = false;
 
         function showToast(msg, isErr = false) {
             const el = document.createElement('div');
@@ -124,7 +198,69 @@
             setTimeout(() => el.remove(), 4000);
         }
 
+        function syncRoleLayout() {
+            const isAdmin = Boolean(window.isAdminUser);
+            const adminArea = document.getElementById('adminAcMonitoringArea');
+            const reportSection = document.getElementById('nonAdminAcReportSection');
+
+            if (isAdmin) {
+                reportSection?.remove();
+                adminArea?.classList.remove('hidden');
+                if (!adminInitialized) {
+                    adminInitialized = true;
+                    fetchAcData();
+                }
+            } else {
+                // Teknisi & Viewer: hanya mode Form Pelaporan Kondisi / Kendala AC
+                adminArea?.remove();
+                reportSection?.classList.remove('hidden');
+                const dateEl = document.getElementById('acReportDate');
+                if (dateEl && !dateEl.value) {
+                    dateEl.value = new Date().toISOString().split('T')[0];
+                }
+            }
+        }
+
+        async function submitAcReport(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmitAcReport');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Mengirim Laporan...`;
+
+            try {
+                const fd = new FormData(e.target);
+                const raw = Object.fromEntries(fd.entries());
+                const kodeInput = (raw.kode_unit || '').trim() || `LAP-${Date.now().toString().slice(-5)}`;
+
+                const payload = {
+                    kode_unit: kodeInput,
+                    kategori_gedung: raw.kategori_gedung,
+                    gedung: raw.kategori_gedung,
+                    ruang: raw.ruang.trim(),
+                    lokasi: raw.ruang.trim(),
+                    tgl_servis: raw.tgl_servis,
+                    status: raw.status,
+                    jenis_pekerjaan: `[Laporan: ${raw.pelapor.trim()}] ${raw.jenis_pekerjaan.trim()}`
+                };
+
+                const { error } = await sb.from('maintenance_ac').insert([payload]);
+                if (error) throw error;
+
+                e.target.reset();
+                const dateEl = document.getElementById('acReportDate');
+                if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+                showToast('Laporan kondisi unit AC berhasil dikirim ke Admin!');
+            } catch (err) {
+                showToast('Gagal mengirim laporan AC: ' + err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+
         async function fetchAcData() {
+            if (!window.isAdminUser) return;
             const { data, error } = await sb.from('maintenance_ac').select('*').order('id', { ascending: true });
             if (error) return showToast('Gagal memuat data AC: ' + error.message, true);
             allAcRows = data || [];
@@ -169,6 +305,7 @@
         }
 
         function renderTable() {
+            if (!window.isAdminUser) return;
             const query = document.getElementById('searchInput').value.toLowerCase();
             const filtered = allAcRows.filter(r => r.kategori_gedung === currentTab);
             const units = groupUnits(filtered).filter(u =>
@@ -189,10 +326,10 @@
                     else if (s.status === 'RUSAK') color = 'bg-red-600 text-white border-red-700';
 
                     return `
-                        <div title="${s.tgl_servis} - ${s.status}"
+                        <div title="${s.tgl_servis} - ${s.status} (${s.jenis_pekerjaan || ''})"
                             class="w-12 h-11 rounded-lg border text-[10px] font-bold flex flex-col items-center justify-center select-none ${color}">
                             <span>Cuci ${idx + 1}</span>
-                            <span class="text-[9px] opacity-90">${s.tgl_servis.slice(5)}</span>
+                            <span class="text-[9px] opacity-90">${(s.tgl_servis || '').slice(5)}</span>
                         </div>
                     `;
                 }).join('');
@@ -258,7 +395,7 @@
                     <td class="p-3 font-semibold">${escapeHtml(r.tgl_servis)}</td>
                     <td class="p-3 font-bold text-sky-700">${escapeHtml(r.kode_unit)}</td>
                     <td class="p-3">${escapeHtml(r.gedung)} - ${escapeHtml(r.ruang || r.lokasi || '')}</td>
-                    <td class="p-3">${escapeHtml(r.merk_ac)} (${escapeHtml(r.kapasitas)})</td>
+                    <td class="p-3">${escapeHtml(r.merk_ac || '-')} (${escapeHtml(r.kapasitas || '-')})</td>
                     <td class="p-3">
                         <span class="px-2 py-1 rounded-full text-xs font-bold ${r.status === 'BAIK' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
                             ${escapeHtml(r.status)} • ${escapeHtml(r.jenis_pekerjaan || 'Cuci AC')}
@@ -268,7 +405,8 @@
             `).join('');
         }
 
-        document.addEventListener('DOMContentLoaded', fetchAcData);
+        window.addEventListener('roleApplied', syncRoleLayout);
+        document.addEventListener('DOMContentLoaded', syncRoleLayout);
     </script>
 </body>
 </html>
