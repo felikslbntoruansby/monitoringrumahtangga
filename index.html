@@ -87,6 +87,11 @@
           <i class="fa-solid fa-fire-extinguisher w-4 text-center text-rose-400"></i>
           <span>5. Data & QR APAR</span>
         </a>
+
+        <a href="pompa.html" class="teknisi-only w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition">
+          <i class="fa-solid fa-faucet-drip w-4 text-center text-blue-400"></i>
+          <span>6. Data Pompa</span>
+        </a>
       </nav>
     </div>
 
@@ -104,7 +109,7 @@
   <!-- KONTEN UTAMA -->
   <main class="lg:pl-64 p-4 md:p-6 max-w-7xl mx-auto space-y-6">
 
-    <!-- HEADER INSTANSI (BERSIH & TEGAS) -->
+    <!-- HEADER INSTANSI -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
       <div class="h-1.5 w-full flex">
         <div class="w-1/3 bg-[#14532D]"></div>
@@ -124,7 +129,7 @@
               Ringkasan Layanan Rumah Tangga
             </h2>
             <p class="text-xs text-slate-500 mt-1">
-              Monitoring peminjaman ruangan, kendaraan dinas, inventaris gudang, pemeliharaan AC, serta kesiapan unit APAR.
+              Monitoring peminjaman ruangan, kendaraan dinas, inventaris gudang, pemeliharaan AC, kesiapan APAR, serta unit pompa.
             </p>
           </div>
         </div>
@@ -135,7 +140,7 @@
     </div>
 
     <!-- KPI RINGKASAN -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <a href="ruangan.html" class="block bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-sky-600 shadow-2xs hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-bold uppercase text-slate-500">Peminjaman Ruangan</span>
@@ -179,6 +184,15 @@
         </div>
         <div id="kpi-apar" class="text-3xl font-extrabold text-[#0B2545] mt-2.5 tabular-nums">0</div>
         <div id="kpi-apar-sub" class="text-[11px] text-slate-500 mt-1">0 titik terisi dari 0 lokasi</div>
+      </a>
+
+      <a href="pompa.html" class="teknisi-only block bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-blue-600 shadow-2xs hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase text-slate-500">Unit Pompa Air &amp; Gedung</span>
+          <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-faucet-drip"></i></span>
+        </div>
+        <div id="kpi-pompa" class="text-3xl font-extrabold text-[#0B2545] mt-2.5 tabular-nums">0</div>
+        <div id="kpi-pompa-sub" class="text-[11px] text-slate-500 mt-1">Memuat data pompa...</div>
       </a>
     </div>
 
@@ -228,6 +242,14 @@
             <p class="text-xs text-slate-500 mt-1">Lihat data titik lokasi APAR, masa berlaku tabung, dan cetak kode QR.</p>
           </div>
         </a>
+
+        <a href="pompa.html" class="teknisi-only bg-white p-5 rounded-xl border border-slate-200 hover:border-[#0B2545] hover:shadow-md transition flex items-start gap-4">
+          <div class="w-11 h-11 rounded-lg bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-faucet-drip"></i></div>
+          <div>
+            <h3 class="font-bold text-[#0B2545] text-sm">6. Data &amp; Monitoring Pompa</h3>
+            <p class="text-xs text-slate-500 mt-1">Inventaris, jumlah unit, dan kondisi pompa air maupun pompa gedung.</p>
+          </div>
+        </a>
       </div>
     </div>
 
@@ -237,6 +259,7 @@
 
   <script>
     const INVENTORY_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxsjMVGpnBxT8TQj_b3I-tKaGNLNex3_iFbP3-bvkO7rM18lnOjQLFJ1YBKR05rHfqR/exec';
+    const POMPA_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwUNqWMrW7ivBGWSBd411wiU-KyI-ofdAP4grJvrafji7D_kRtIZAYgdrY289WJubhLZg/exec';
 
     setInterval(() => {
       document.getElementById('clock').innerText = new Date().toLocaleTimeString('id-ID');
@@ -287,6 +310,26 @@
       }
     }
 
+    async function fetchPompaSpreadsheet() {
+      const kpiPompa = document.getElementById('kpi-pompa');
+      if (!kpiPompa) return;
+
+      const [resAir, resGedung] = await Promise.all([
+        fetch(`${POMPA_SCRIPT_URL}?sheet=${encodeURIComponent('POMPA AIR_2026')}&t=${Date.now()}`),
+        fetch(`${POMPA_SCRIPT_URL}?sheet=${encodeURIComponent('POMPA GEDUNG_2026')}&t=${Date.now()}`)
+      ]);
+
+      const [jsonAir, jsonGedung] = await Promise.all([resAir.json(), resGedung.json()]);
+      const unitAir = (jsonAir.data || []).reduce((s, x) => s + (Number(x.jumlah) || 0), 0);
+      const unitGedung = (jsonGedung.data || []).reduce((s, x) => s + (Number(x.jumlah) || 0), 0);
+
+      kpiPompa.innerText = (unitAir + unitGedung).toLocaleString('id-ID');
+      const subPompa = document.getElementById('kpi-pompa-sub');
+      if (subPompa) {
+        subPompa.innerText = `Pompa Air: ${unitAir} unit • Pompa Gedung: ${unitGedung} unit`;
+      }
+    }
+
     async function loadAllData(notify = false) {
       try {
         const [ruangan, kendaraan, ac, apar] = await Promise.all([
@@ -294,7 +337,8 @@
           fetchTable('peminjaman_kendaraan'),
           fetchTable('maintenance_ac'),
           fetchTable('apar'),
-          fetchInventarisSpreadsheet()
+          fetchInventarisSpreadsheet(),
+          fetchPompaSpreadsheet()
         ]);
 
         document.getElementById('kpi-ruangan').innerText = ruangan.length;

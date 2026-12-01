@@ -3,7 +3,7 @@ const SUPABASE_KEY = 'sb_publishable_y44KWW3Si2wjLlBtXaDP7Q_rnkWZIn0';
 const ROLE_CACHE_KEY = 'rt_poltekbang_role_cache';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const VIEWER_BLOCKED_PAGES = ['inventaris.html'];
+const VIEWER_BLOCKED_PAGES = ['inventaris.html', 'pompa.html'];
 const ADMIN_ONLY_PAGES = ['utilitas-kendaraan.html'];
 
 let currentUser = null;

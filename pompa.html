@@ -228,7 +228,6 @@
             const role = String(window.currentUserRole || '').toLowerCase();
             if (!role) return;
 
-            // HANYA ADMIN DAN TEKNISI YANG BOLEH MENGAKSES DATA POMPA
             if (role !== 'admin' && role !== 'teknisi') {
                 document.getElementById('pompaMainContent')?.remove();
                 alert('Akses Ditolak: Halaman Data Pompa hanya dapat diakses oleh Admin dan Teknisi.');

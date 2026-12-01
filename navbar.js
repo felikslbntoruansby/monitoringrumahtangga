@@ -2,7 +2,7 @@
   const PAGE_META = {
     'index.html': {
       title: 'Ringkasan Layanan Rumah Tangga',
-      subtitle: 'Monitoring peminjaman ruangan, kendaraan dinas, inventaris gudang, pemeliharaan AC, serta kesiapan unit APAR.',
+      subtitle: 'Monitoring peminjaman ruangan, kendaraan dinas, inventaris gudang, pemeliharaan AC, kesiapan APAR, serta unit pompa.',
       refreshFn: 'loadAllData(true)'
     },
     'ruangan.html': {
