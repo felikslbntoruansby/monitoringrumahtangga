@@ -7,6 +7,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="auth-guard.js"></script>
     <script src="navbar.js"></script>
     <style>
@@ -18,10 +20,28 @@
 
     <div id="appShell" data-page="pompa.html"></div>
 
-    <!-- KONTEN UTAMA (HANYA ADMIN & TEKNISI) -->
+    <!-- KONTEN UTAMA -->
     <main id="pompaMainContent" class="lg:pl-64 p-4 md:p-6 max-w-7xl mx-auto space-y-6 hidden">
 
         <div id="pageHeader"></div>
+
+        <!-- BANNER MODE SCAN QR CEPAT (TANPA LOGIN) -->
+        <div id="qrGuestBanner" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center text-base shrink-0">
+                    <i class="fa-solid fa-qrcode"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-extrabold text-amber-900">Mode Akses Cepat Scan QR Unit Pompa</span>
+                    <p class="text-[11px] text-amber-800 mt-0.5">
+                        Anda masuk tanpa login melalui label QR unit pompa. Silakan isi keluhan kerusakan &amp; nama teknisi pada form pengajuan perbaikan di bawah.
+                    </p>
+                </div>
+            </div>
+            <a href="login.html" class="px-3.5 py-2 bg-[#0B2545] hover:bg-[#133863] text-white rounded-lg text-xs font-bold transition shrink-0">
+                <i class="fa-solid fa-right-to-bracket mr-1"></i> Login Admin / Penuh
+            </a>
+        </div>
 
         <!-- PANEL SINKRONISASI GOOGLE SPREADSHEET POMPA -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -35,14 +55,24 @@
                         <span id="pompaSyncBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Terhubung</span>
                     </div>
                     <p id="pompaSyncDesc" class="text-[11px] text-slate-500 mt-0.5">
-                        Akses khusus Admin &amp; Teknisi • Sinkronisasi dua arah langsung ke Spreadsheet DATA POMPA.
+                        Sinkronisasi dua arah langsung ke Spreadsheet DATA POMPA &amp; Log Perbaikan.
                     </p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <a id="btnOpenPompaSheet" href="https://docs.google.com/spreadsheets/d/1VZxz-98ytgeqruH16uHJh1r2PLDHU_lojWrYdy3DdQM/edit" target="_blank"
-                   class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+                <button onclick="openScannerModal()"
+                        class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                    <i class="fa-solid fa-qrcode"></i> Scan QR Pompa
+                </button>
+
+                <button onclick="printAllPompaBarcodes()"
+                        class="login-only px-3.5 py-2 bg-[#0B2545] hover:bg-[#133863] text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-print"></i> Cetak Label QR
+                </button>
+
+                <a id="btnOpenPompaSheet" href="https://docs.google.com/spreadsheets/d/1VZxz-98ytgeqruH16uHJh1r2PLDHU_IojWrYdy3DdQM/edit" target="_blank"
+                   class="admin-only px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
                     <i class="fa-solid fa-up-right-from-square"></i> Buka Spreadsheet
                 </a>
 
@@ -83,20 +113,62 @@
                 <p class="text-[11px] text-emerald-600 mt-1">Akumulasi Kolom Jumlah</p>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-amber-600">
-                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Perlu Backup / Perhatian</p>
-                <p id="statPerhatian" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
-                <p class="text-[11px] text-slate-400 mt-1">Catatan Kondisi Teknis</p>
+                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Riwayat / Pengajuan Perbaikan</p>
+                <p id="statLogsCount" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-1">Tercatat di Tab LOG PERBAIKAN POMPA</p>
             </div>
         </div>
 
-        <!-- GRID FORM TAMBAH & TABEL DATA POMPA -->
+        <!-- PANEL PENGAJUAN PERBAIKAN POMPA (TEKNISI & ADMIN) -->
+        <div id="panelRepairForm" class="bg-white rounded-xl border border-amber-200 p-5 shadow-2xs space-y-4">
+            <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-extrabold text-sm text-[#0B2545] flex items-center gap-2">
+                        <i class="fa-solid fa-screwdriver-wrench text-amber-600"></i> Form Pengajuan / Laporan Perbaikan Pompa
+                    </h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                        Otomatis tercatat ke tab <b>LOG PERBAIKAN POMPA</b> pada Google Spreadsheet.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="qrPompaBadge" class="hidden px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
+                        <i class="fa-solid fa-qrcode mr-1"></i> Pompa Terpilih via Scan QR
+                    </span>
+                    <button type="button" onclick="openScannerModal()" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-extrabold transition cursor-pointer">
+                        <i class="fa-solid fa-camera mr-1"></i> Scan QR Unit
+                    </button>
+                </div>
+            </div>
+
+            <form onsubmit="submitRepairLog(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+                <div class="md:col-span-4">
+                    <label class="block font-bold text-slate-600 mb-1">Pilih Unit Pompa / Lokasi *</label>
+                    <select id="repairPompaSelect" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold"></select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block font-bold text-slate-600 mb-1">Nama Teknisi / Pelapor *</label>
+                    <input type="text" id="repairTeknisi" required placeholder="Contoh: Suyatno / Erfan" class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
+                </div>
+                <div class="md:col-span-5">
+                    <label class="block font-bold text-slate-600 mb-1">Keluhan / Kerusakan yang Diajukan *</label>
+                    <input type="text" id="repairKeluhan" required placeholder="Contoh: Dinamo panas / Otomatis pressure switch rusak" class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
+                </div>
+                <div class="md:col-span-12 flex justify-end">
+                    <button type="submit" id="btnSubmitRepair" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> Kirim Pengajuan Perbaikan
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- GRID FORM TAMBAH POMPA (KHUSUS ADMIN) & TABEL DATA POMPA -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- FORM TAMBAH DATA POMPA -->
-            <div class="lg:col-span-4 bg-white p-6 rounded-xl shadow-2xs border border-slate-200">
+            <!-- FORM TAMBAH DATA POMPA (KHUSUS ADMIN) -->
+            <div class="admin-only lg:col-span-4 bg-white p-6 rounded-xl shadow-2xs border border-slate-200">
                 <div class="mb-4">
                     <h2 class="font-extrabold text-base text-[#0B2545] flex items-center gap-2">
-                        <i class="fas fa-plus-circle text-sky-600"></i> Tambah Data Pompa
+                        <i class="fas fa-plus-circle text-sky-600"></i> Tambah Data Pompa (Admin)
                     </h2>
                     <p class="text-[11px] text-slate-500 mt-1">
                         Data baru akan langsung tersimpan ke tab <strong id="formTargetSheetLabel">POMPA AIR_2026</strong>.
@@ -131,11 +203,11 @@
             </div>
 
             <!-- TABEL DATA POMPA -->
-            <div class="lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
+            <div id="pompaTableWrapper" class="lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
                 <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div>
                         <h2 class="font-extrabold text-base text-[#0B2545]" id="tableTitle">Daftar Data Pompa (POMPA AIR_2026)</h2>
-                        <p class="text-[11px] text-slate-500">Klik tombol Edit atau Hapus di kolom Aksi untuk memperbarui Spreadsheet.</p>
+                        <p class="text-[11px] text-slate-500">Klik tombol QR untuk melihat stiker QR masing-masing pompa, atau tombol Riwayat untuk melihat log perbaikannya.</p>
                     </div>
                     <div class="w-full sm:w-64 relative">
                         <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
@@ -150,10 +222,10 @@
                             <tr>
                                 <th class="p-3.5 text-center w-12">No.</th>
                                 <th class="p-3.5">Nama Gedung</th>
-                                <th class="p-3.5 text-center w-20">Jumlah</th>
+                                <th class="p-3.5 text-center w-16">Unit</th>
                                 <th class="p-3.5">Kondisi</th>
-                                <th class="p-3.5 text-center w-24">Foto</th>
-                                <th class="p-3.5 text-right w-24">Aksi</th>
+                                <th class="p-3.5 text-center">QR &amp; Log</th>
+                                <th class="admin-only p-3.5 text-right w-24">Aksi Admin</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody" class="divide-y divide-slate-100">
@@ -164,10 +236,103 @@
             </div>
 
         </div>
+
+        <!-- TABEL LOG HISTORY PERBAIKAN PER POMPA -->
+        <div class="bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                    <h2 class="font-extrabold text-base text-[#0B2545]">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-600 mr-1.5"></i> Log History Perbaikan Pompa
+                    </h2>
+                    <p class="text-[11px] text-slate-500">Riwayat pengajuan kerusakan dan tindakan perbaikan per unit pompa dari Spreadsheet.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <select id="filterLogPompa" onchange="renderRepairLogs()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold bg-white">
+                        <option value="ALL">Semua Unit Pompa</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                        <tr>
+                            <th class="p-3.5">ID &amp; Tanggal</th>
+                            <th class="p-3.5">Unit Pompa / Lokasi</th>
+                            <th class="p-3.5">Keluhan / Kerusakan</th>
+                            <th class="p-3.5">Tindakan / Sparepart</th>
+                            <th class="p-3.5">Teknisi</th>
+                            <th class="p-3.5">Status</th>
+                            <th class="admin-only p-3.5 text-right">Update Admin</th>
+                        </tr>
+                    </thead>
+                    <tbody id="repairLogBody" class="divide-y divide-slate-100">
+                        <tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat riwayat perbaikan pompa...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </main>
 
-    <!-- MODAL EDIT DATA POMPA -->
-    <div id="editModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
+    <!-- MODAL QR CODE PER POMPA -->
+    <div id="qrPompaModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <span class="text-xs font-extrabold text-[#0B2545] uppercase tracking-wider">Label QR Unit Pompa</span>
+                <button onclick="closeQrPompaModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col items-center">
+                <span class="text-[10px] font-extrabold text-[#14532D] uppercase tracking-wider">UNIT RUMAH TANGGA • POLTEKBANG SBY</span>
+                <div id="qrPompaSingleBox" class="my-3 p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs"></div>
+                <div id="qrPompaNoLabel" class="font-mono text-sm font-extrabold text-[#0B2545]"></div>
+                <div id="qrPompaGedungLabel" class="text-xs font-bold text-slate-700 mt-0.5"></div>
+                <div id="qrPompaSheetLabel" class="text-[10px] text-slate-400 mt-1"></div>
+            </div>
+
+            <p class="text-[11px] text-slate-500">
+                Scan QR Code ini menggunakan kamera HP untuk langsung mengajukan perbaikan pompa tanpa login.
+            </p>
+
+            <div class="flex gap-2">
+                <button onclick="selectPompaFromModal()" class="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-wrench mr-1"></i> Ajukan Perbaikan
+                </button>
+                <button onclick="printSinglePompaQr()" class="flex-1 py-2.5 bg-[#0B2545] hover:bg-[#133863] text-white rounded-xl text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-print mr-1"></i> Cetak Label
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KAMERA SCANNER QR POMPA -->
+    <div id="qrScannerModal" class="fixed inset-0 bg-slate-900/75 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="text-sm font-extrabold text-[#0B2545]">
+                    <i class="fa-solid fa-qrcode text-amber-600 mr-1.5"></i> Scan QR Code Unit Pompa
+                </h3>
+                <button onclick="closeScannerModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="qrReaderBox" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px]"></div>
+
+            <div class="border-t border-slate-100 pt-3">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Atau Ketik Nomor / Nama Gedung Pompa:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="manualPompaScanInput" onkeydown="if(event.key==='Enter'){event.preventDefault();handlePompaScanPayload(this.value);}"
+                        placeholder="Contoh: 1 atau Asrama Alfa" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                    <button type="button" onclick="handlePompaScanPayload(document.getElementById('manualPompaScanInput').value)"
+                        class="px-4 py-2 bg-[#14532D] text-white rounded-xl text-xs font-bold cursor-pointer">
+                        Pilih
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT DATA POMPA (KHUSUS ADMIN) -->
+    <div id="editModal" class="admin-only fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-200">
             <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
                 <h3 class="font-extrabold text-sm text-[#0B2545]">
@@ -207,6 +372,44 @@
         </div>
     </div>
 
+    <!-- MODAL UPDATE STATUS LOG PERBAIKAN (KHUSUS ADMIN) -->
+    <div id="editLogModal" class="admin-only fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                <h3 class="font-extrabold text-sm text-[#0B2545]">
+                    <i class="fa-solid fa-clipboard-check text-emerald-600 mr-1"></i> Update Status Perbaikan (<span id="editLogIdLabel"></span>)
+                </h3>
+                <button onclick="closeEditLogModal()" class="text-slate-400 hover:text-slate-700 text-sm cursor-pointer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form onsubmit="submitUpdateRepairLog(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="editLogRowIndex">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Status Perbaikan *</label>
+                    <select id="editLogStatus" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 font-bold">
+                        <option value="Diajukan">Diajukan</option>
+                        <option value="Proses Perbaikan">Proses Perbaikan</option>
+                        <option value="Selesai">Selesai</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tindakan / Sparepart yang Diganti</label>
+                    <textarea id="editLogTindakan" rows="3" placeholder="Contoh: Ganti pressure switch & kapasitor 20uF"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2"></textarea>
+                </div>
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeEditLogModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSaveLogEdit" class="flex-1 py-2.5 bg-[#14532D] hover:bg-emerald-800 text-white rounded-xl font-bold cursor-pointer">
+                        Simpan Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="toast" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
 
     <script>
@@ -214,7 +417,11 @@
 
         let currentSheet = 'POMPA AIR_2026';
         let allRows = [];
+        let repairLogs = [];
         let pageInitialized = false;
+        let currentQrPompaItem = null;
+        let html5QrScanner = null;
+        let pendingPompaScanTarget = null;
 
         function showToast(msg, isErr = false) {
             const el = document.createElement('div');
@@ -224,43 +431,91 @@
             setTimeout(() => el.remove(), 4000);
         }
 
-        function checkAccessRole() {
-            const role = String(window.currentUserRole || '').toLowerCase();
-            if (!role) return;
+        function buildPompaQrUrl(noPompa, sheetName) {
+            const baseUrl = `${window.location.origin}/pompa.html`;
+            const params = new URLSearchParams({
+                scan: String(noPompa || '').trim(),
+                sheet: String(sheetName || currentSheet).trim()
+            });
+            return `${baseUrl}?${params.toString()}`;
+        }
 
-            if (role !== 'admin' && role !== 'teknisi') {
+        function parsePompaUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const scanVal = params.get('scan');
+            const sheetVal = params.get('sheet');
+            if (sheetVal && ['POMPA AIR_2026', 'POMPA GEDUNG_2026'].includes(sheetVal)) {
+                currentSheet = sheetVal;
+            }
+            if (scanVal) {
+                pendingPompaScanTarget = scanVal.trim();
+            }
+        }
+
+        function checkAccessRole() {
+            const hasScanParam = new URLSearchParams(window.location.search).has('scan');
+            const isGuestQr = Boolean(window.isQrGuestMode) || (hasScanParam && !sessionStorage.getItem('rt_poltekbang_role_cache'));
+            const role = String(window.currentUserRole || '').toLowerCase();
+
+            if (!role && !isGuestQr) return;
+
+            if (!isGuestQr && role !== 'admin' && role !== 'teknisi') {
                 document.getElementById('pompaMainContent')?.remove();
                 alert('Akses Ditolak: Halaman Data Pompa hanya dapat diakses oleh Admin dan Teknisi.');
-                window.location.replace('ruangan.html');
+                window.location.replace('index.html');
                 return;
             }
 
             document.getElementById('pompaMainContent')?.classList.remove('hidden');
+
+            if (isGuestQr) {
+                document.getElementById('qrGuestBanner')?.classList.remove('hidden');
+                document.querySelectorAll('.login-only').forEach(el => el.classList.add('hidden'));
+            }
+
+            // Jika bukan admin (Teknisi atau Scan QR), lebarkan tabel pompa agar penuh 12 kolom
+            if (role !== 'admin') {
+                const tblWrap = document.getElementById('pompaTableWrapper');
+                if (tblWrap) {
+                    tblWrap.classList.remove('lg:col-span-8');
+                    tblWrap.classList.add('lg:col-span-12');
+                }
+            }
+
             const roleLabel = document.getElementById('roleModeLabel');
-            if (roleLabel) roleLabel.innerText = role.toUpperCase();
+            if (roleLabel) {
+                roleLabel.innerText = isGuestQr
+                    ? 'SCAN QR (PENGAJUAN PERBAIKAN)'
+                    : (role === 'admin' ? 'ADMIN (AKSES PENUH)' : 'TEKNISI (PENGAJUAN PERBAIKAN)');
+            }
 
             if (!pageInitialized) {
                 pageInitialized = true;
+                parsePompaUrlParams();
+                syncSheetTabStyles();
                 loadPompaData(false);
             }
         }
 
-        function switchSheet(sheetName) {
-            currentSheet = sheetName;
+        function syncSheetTabStyles() {
             const tabAir = document.getElementById('tabAir');
             const tabGedung = document.getElementById('tabGedung');
-
-            if (sheetName === 'POMPA AIR_2026') {
+            if (currentSheet === 'POMPA AIR_2026') {
                 tabAir.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-[#0B2545] text-white transition cursor-pointer';
                 tabGedung.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
             } else {
                 tabGedung.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-[#0B2545] text-white transition cursor-pointer';
                 tabAir.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
             }
+            const targetLbl = document.getElementById('formTargetSheetLabel');
+            if (targetLbl) targetLbl.innerText = currentSheet;
+            document.getElementById('tableTitle').innerText = `Daftar Data Pompa (${currentSheet})`;
+            document.getElementById('statSheetNote').innerText = `Tab ${currentSheet}`;
+        }
 
-            document.getElementById('formTargetSheetLabel').innerText = sheetName;
-            document.getElementById('tableTitle').innerText = `Daftar Data Pompa (${sheetName})`;
-            document.getElementById('statSheetNote').innerText = `Tab ${sheetName}`;
+        function switchSheet(sheetName) {
+            currentSheet = sheetName;
+            syncSheetTabStyles();
             loadPompaData(false);
         }
 
@@ -275,26 +530,40 @@
             }
 
             try {
-                const res = await fetch(`${POMPA_APPS_SCRIPT_URL}?sheet=${encodeURIComponent(currentSheet)}&t=${Date.now()}`);
-                const json = await res.json();
-                if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat data pompa.');
+                const [resPompa, resLogs] = await Promise.all([
+                    fetch(`${POMPA_APPS_SCRIPT_URL}?sheet=${encodeURIComponent(currentSheet)}&t=${Date.now()}`),
+                    fetch(`${POMPA_APPS_SCRIPT_URL}?action=get_logs&t=${Date.now()}`)
+                ]);
 
-                if (json.spreadsheet_url) {
+                const [jsonPompa, jsonLogs] = await Promise.all([resPompa.json(), resLogs.json()]);
+                if (jsonPompa.status !== 'success') throw new Error(jsonPompa.message || 'Gagal memuat data pompa.');
+
+                if (jsonPompa.spreadsheet_url) {
                     const linkBtn = document.getElementById('btnOpenPompaSheet');
-                    if (linkBtn) linkBtn.href = json.spreadsheet_url;
+                    if (linkBtn) linkBtn.href = jsonPompa.spreadsheet_url;
                 }
 
-                allRows = json.data || [];
+                allRows = jsonPompa.data || [];
+                repairLogs = (jsonLogs.status === 'success' ? jsonLogs.logs : []) || [];
 
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
                     badge.innerText = 'Tersinkronisasi';
                 }
                 if (desc) {
-                    desc.innerText = `Terhubung ke tab "${json.sheet_name}" • ${allRows.length} lokasi • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
+                    desc.innerText = `Terhubung ke tab "${jsonPompa.sheet_name}" • ${allRows.length} lokasi • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
                 }
 
+                populatePompaDropdowns();
                 renderTable();
+                renderRepairLogs();
+
+                if (pendingPompaScanTarget) {
+                    const target = pendingPompaScanTarget;
+                    pendingPompaScanTarget = null;
+                    applyPompaScan(target);
+                }
+
                 if (notify) showToast(`Berhasil memuat ${allRows.length} data pompa dari ${currentSheet}!`);
             } catch (err) {
                 if (badge) {
@@ -311,6 +580,74 @@
             }
         }
 
+        function populatePompaDropdowns() {
+            const repairSel = document.getElementById('repairPompaSelect');
+            const filterSel = document.getElementById('filterLogPompa');
+
+            if (repairSel) {
+                repairSel.innerHTML = allRows.length
+                    ? allRows.map(r => `<option value="${escapeHtml(r.no)}">#${escapeHtml(r.no)} - ${escapeHtml(r.nama_gedung)} (${r.jumlah} unit)</option>`).join('')
+                    : '<option value="">Belum ada unit pompa</option>';
+            }
+
+            if (filterSel) {
+                const prevVal = filterSel.value || 'ALL';
+                const uniqueNames = [...new Set([
+                    ...allRows.map(r => r.nama_gedung),
+                    ...repairLogs.map(l => l.nama_gedung)
+                ].filter(Boolean))];
+
+                filterSel.innerHTML = `<option value="ALL">Semua Unit Pompa (${repairLogs.length})</option>` +
+                    uniqueNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+                filterSel.value = uniqueNames.includes(prevVal) ? prevVal : 'ALL';
+            }
+        }
+
+        function applyPompaScan(rawPayload) {
+            if (!rawPayload) return false;
+            let target = String(rawPayload).trim();
+
+            try {
+                if (target.startsWith('http://') || target.startsWith('https://')) {
+                    const u = new URL(target);
+                    const sParam = u.searchParams.get('scan');
+                    const shParam = u.searchParams.get('sheet');
+                    if (shParam && shParam !== currentSheet) {
+                        currentSheet = shParam;
+                        syncSheetTabStyles();
+                        pendingPompaScanTarget = sParam;
+                        loadPompaData(false);
+                        return true;
+                    }
+                    if (sParam) target = sParam.trim();
+                }
+            } catch (_) {}
+
+            const found = allRows.find(r =>
+                String(r.no || '').trim().toLowerCase() === target.toLowerCase() ||
+                String(r.nama_gedung || '').trim().toLowerCase().includes(target.toLowerCase())
+            );
+
+            if (!found) {
+                showToast(`Unit Pompa "${target}" tidak ditemukan di tab ${currentSheet}.`, true);
+                return false;
+            }
+
+            const sel = document.getElementById('repairPompaSelect');
+            if (sel) {
+                sel.value = String(found.no);
+                sel.classList.add('ring-2', 'ring-amber-500', 'bg-amber-50');
+                setTimeout(() => sel.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-50'), 2500);
+            }
+
+            document.getElementById('qrPompaBadge')?.classList.remove('hidden');
+            document.getElementById('panelRepairForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('repairTeknisi')?.focus();
+
+            showToast(`QR Pompa Terbaca: #${found.no} - ${found.nama_gedung}`);
+            return true;
+        }
+
         function renderTable() {
             const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
             const filtered = allRows.filter(r => {
@@ -320,9 +657,6 @@
 
             document.getElementById('statTitik').innerText = filtered.length;
             document.getElementById('statUnit').innerText = filtered.reduce((acc, r) => acc + (Number(r.jumlah) || 0), 0);
-            document.getElementById('statPerhatian').innerText = filtered.filter(r =>
-                /backup|rusak|service|mati|bocor|perlu/i.test(String(r.kondisi || ''))
-            ).length;
 
             const tbody = document.getElementById('tableBody');
             if (!tbody) return;
@@ -334,13 +668,26 @@
 
             tbody.innerHTML = filtered.map(r => {
                 const isWarning = /backup|rusak|service|mati|bocor|perlu/i.test(String(r.kondisi || ''));
-                const fotoHtml = r.foto
-                    ? `<a href="${escapeHtml(r.foto)}" target="_blank" class="px-2 py-1 bg-sky-100 text-sky-700 rounded font-bold text-[10px] hover:bg-sky-200"><i class="fas fa-image mr-1"></i>Lihat</a>`
-                    : `<span class="text-[10px] text-slate-400 italic">Di Sheet</span>`;
+                const unitLogsCount = repairLogs.filter(l =>
+                    String(l.nama_gedung || '').trim().toLowerCase() === String(r.nama_gedung || '').trim().toLowerCase()
+                ).length;
+
+                const adminColHtml = window.isAdminUser ? `
+                    <td class="p-3.5 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            <button onclick="openEditModal(${r.row_index})" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Edit Data Pompa">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            <button onclick="deletePompaRow(${r.row_index}, '${escapeHtml(r.nama_gedung)}')" class="px-2.5 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus Data Pompa">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                ` : '';
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="p-3.5 text-center font-bold text-slate-600">${r.no}</td>
+                        <td class="p-3.5 text-center font-bold text-slate-600">${escapeHtml(r.no)}</td>
                         <td class="p-3.5">
                             <span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-extrabold uppercase mb-1">${escapeHtml(r.kategori || 'UMUM')}</span>
                             <div class="font-bold text-slate-900">${escapeHtml(r.nama_gedung)}</div>
@@ -351,17 +698,85 @@
                         <td class="p-3.5">
                             <div class="text-slate-700 leading-relaxed ${isWarning ? 'font-semibold text-amber-800' : ''}">${escapeHtml(r.kondisi)}</div>
                         </td>
-                        <td class="p-3.5 text-center whitespace-nowrap">${fotoHtml}</td>
-                        <td class="p-3.5 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button onclick="openEditModal(${r.row_index})" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Edit Data">
-                                    <i class="fas fa-pen"></i>
+                        <td class="p-3.5 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openQrPompaModal('${encodeURIComponent(r.no)}')"
+                                    class="px-2.5 py-1.5 bg-slate-100 hover:bg-[#0B2545] text-[#0B2545] hover:text-white rounded-lg text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1"
+                                    title="QR Code Unit Pompa">
+                                    <i class="fa-solid fa-qrcode"></i> QR
                                 </button>
-                                <button onclick="deletePompaRow(${r.row_index}, '${escapeHtml(r.nama_gedung)}')" class="px-2.5 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus Data">
-                                    <i class="fas fa-trash"></i>
+                                <button onclick="filterLogsByPompa('${encodeURIComponent(r.nama_gedung)}')"
+                                    class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                                    title="Lihat Log Perbaikan Pompa Ini">
+                                    Log (${unitLogsCount})
                                 </button>
                             </div>
                         </td>
+                        ${adminColHtml}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterLogsByPompa(encodedGedung) {
+            const namaGedung = decodeURIComponent(encodedGedung);
+            const sel = document.getElementById('filterLogPompa');
+            if (sel) {
+                sel.value = namaGedung;
+                renderRepairLogs();
+                document.getElementById('repairLogBody')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function renderRepairLogs() {
+            const filterVal = document.getElementById('filterLogPompa')?.value || 'ALL';
+            const shown = filterVal === 'ALL'
+                ? repairLogs
+                : repairLogs.filter(l => String(l.nama_gedung || '').trim() === filterVal);
+
+            document.getElementById('statLogsCount').innerText = repairLogs.length;
+
+            const tbody = document.getElementById('repairLogBody');
+            if (!tbody) return;
+
+            if (shown.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Belum ada riwayat perbaikan pompa tercatat.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = shown.map(l => {
+                let statusBadge = 'bg-amber-100 text-amber-800';
+                if (l.status === 'Selesai') statusBadge = 'bg-emerald-100 text-emerald-800';
+                else if (l.status === 'Proses Perbaikan') statusBadge = 'bg-sky-100 text-sky-800';
+
+                const adminActionCell = window.isAdminUser ? `
+                    <td class="p-3.5 text-right whitespace-nowrap">
+                        <button onclick="openEditLogModal(${l.row_index})"
+                            class="px-2.5 py-1.5 bg-[#0B2545] hover:bg-[#133863] text-white rounded-lg text-[11px] font-bold cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square mr-1"></i> Status
+                        </button>
+                    </td>
+                ` : '';
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3.5 whitespace-nowrap">
+                            <div class="font-mono font-bold text-[#0B2545]">${escapeHtml(l.id_log)}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(l.tanggal)}</div>
+                        </td>
+                        <td class="p-3.5">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">${escapeHtml(l.sheet_name)} • #${escapeHtml(l.no_pompa)}</span>
+                            <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(l.nama_gedung)}</div>
+                        </td>
+                        <td class="p-3.5 text-slate-700">${escapeHtml(l.keluhan)}</td>
+                        <td class="p-3.5 text-slate-600">${escapeHtml(l.tindakan || '-')}</td>
+                        <td class="p-3.5 font-semibold text-slate-800">${escapeHtml(l.teknisi)}</td>
+                        <td class="p-3.5 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${statusBadge}">
+                                ${escapeHtml(l.status)}
+                            </span>
+                        </td>
+                        ${adminActionCell}
                     </tr>
                 `;
             }).join('');
@@ -378,8 +793,249 @@
             return json;
         }
 
+        // === SUBMIT PENGAJUAN PERBAIKAN POMPA (TEKNISI & ADMIN) ===
+        async function submitRepairLog(e) {
+            e.preventDefault();
+            const noPompa = document.getElementById('repairPompaSelect').value;
+            const item = allRows.find(r => String(r.no) === String(noPompa));
+            if (!item) return showToast('Pilih unit pompa terlebih dahulu.', true);
+
+            const teknisi = document.getElementById('repairTeknisi').value.trim();
+            const keluhan = document.getElementById('repairKeluhan').value.trim();
+
+            const btn = document.getElementById('btnSubmitRepair');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengirim Pengajuan...`;
+
+            try {
+                await postToPompaSheet({
+                    action: 'add_repair_log',
+                    sheet_name: currentSheet,
+                    no_pompa: item.no,
+                    nama_gedung: item.nama_gedung,
+                    keluhan: keluhan,
+                    teknisi: teknisi,
+                    status: 'Diajukan'
+                });
+
+                document.getElementById('repairKeluhan').value = '';
+                document.getElementById('qrPompaBadge')?.classList.add('hidden');
+                showToast(`Pengajuan perbaikan pompa "${item.nama_gedung}" tercatat ke Log History!`);
+                await loadPompaData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        }
+
+        // === UPDATE STATUS LOG PERBAIKAN (KHUSUS ADMIN) ===
+        function openEditLogModal(rowIndex) {
+            if (!window.isAdminUser) return;
+            const log = repairLogs.find(l => Number(l.row_index) === Number(rowIndex));
+            if (!log) return;
+
+            document.getElementById('editLogRowIndex').value = log.row_index;
+            document.getElementById('editLogIdLabel').innerText = log.id_log;
+            document.getElementById('editLogStatus').value = log.status || 'Diajukan';
+            document.getElementById('editLogTindakan').value = log.tindakan === '-' ? '' : (log.tindakan || '');
+
+            const modal = document.getElementById('editLogModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditLogModal() {
+            const modal = document.getElementById('editLogModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitUpdateRepairLog(e) {
+            e.preventDefault();
+            if (!window.isAdminUser) return;
+
+            const btn = document.getElementById('btnSaveLogEdit');
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan...';
+
+            try {
+                await postToPompaSheet({
+                    action: 'update_repair_log',
+                    row_index: Number(document.getElementById('editLogRowIndex').value),
+                    status: document.getElementById('editLogStatus').value,
+                    tindakan: document.getElementById('editLogTindakan').value.trim() || '-'
+                });
+                closeEditLogModal();
+                showToast('Status & tindakan perbaikan berhasil diperbarui!');
+                await loadPompaData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Simpan Status';
+            }
+        }
+
+        // === QR CODE PER POMPA & SCANNER ===
+        function openQrPompaModal(encodedNo) {
+            const no = decodeURIComponent(encodedNo);
+            const item = allRows.find(r => String(r.no) === String(no));
+            if (!item) return;
+
+            currentQrPompaItem = item;
+            const box = document.getElementById('qrPompaSingleBox');
+            box.innerHTML = '';
+
+            const qrUrl = buildPompaQrUrl(item.no, currentSheet);
+            new QRCode(box, {
+                text: qrUrl,
+                width: 170,
+                height: 170,
+                colorDark: '#0B2545',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            document.getElementById('qrPompaNoLabel').innerText = `POMPA #${item.no}`;
+            document.getElementById('qrPompaGedungLabel').innerText = item.nama_gedung || '-';
+            document.getElementById('qrPompaSheetLabel').innerText = currentSheet;
+
+            const modal = document.getElementById('qrPompaModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeQrPompaModal() {
+            const modal = document.getElementById('qrPompaModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectPompaFromModal() {
+            if (!currentQrPompaItem) return;
+            const no = currentQrPompaItem.no;
+            closeQrPompaModal();
+            applyPompaScan(no);
+        }
+
+        function printSinglePompaQr() {
+            if (!currentQrPompaItem) return;
+            printPompaLabelsWindow([currentQrPompaItem]);
+        }
+
+        function printAllPompaBarcodes() {
+            const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            const list = allRows.filter(r => `${r.no} ${r.nama_gedung}`.toLowerCase().includes(q));
+            if (!list.length) return showToast('Tidak ada data pompa untuk dicetak QR.', true);
+            printPompaLabelsWindow(list);
+        }
+
+        function printPompaLabelsWindow(targetList) {
+            const win = window.open('', '_blank', 'width=950,height=720');
+            const cardsHtml = targetList.map(it => {
+                const qrUrl = buildPompaQrUrl(it.no, currentSheet);
+                const qrImgApi = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrUrl)}`;
+                return `
+                    <div class="card">
+                        <div class="inst">RUMAH TANGGA • POLTEKBANG SBY</div>
+                        <img src="${qrImgApi}" alt="QR Pompa ${escapeHtml(it.no)}">
+                        <div class="code">POMPA #${escapeHtml(it.no)}</div>
+                        <div class="name">${escapeHtml(it.nama_gedung || '-')}</div>
+                        <div class="cat">${escapeHtml(currentSheet)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            win.document.write(`
+                <html>
+                <head>
+                    <title>Cetak Label QR Pompa - ${escapeHtml(currentSheet)}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 16px; color: #0f172a; }
+                        h2 { font-size: 14px; margin: 0 0 12px 0; color: #0B2545; }
+                        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+                        .card {
+                            border: 1.5px solid #0B2545;
+                            border-radius: 8px;
+                            padding: 10px 8px;
+                            text-align: center;
+                            page-break-inside: avoid;
+                        }
+                        .inst { font-size: 7.5px; font-weight: bold; color: #14532D; margin-bottom: 6px; }
+                        .card img { width: 115px; height: 115px; display: block; margin: 0 auto 6px auto; }
+                        .code { font-family: monospace; font-size: 13px; font-weight: bold; color: #0B2545; }
+                        .name { font-size: 10px; font-weight: bold; margin-top: 2px; line-height: 1.25; }
+                        .cat { font-size: 7.5px; color: #64748b; margin-top: 4px; }
+                        @media print {
+                            body { padding: 0; }
+                            .no-print { display: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h2 class="no-print">Label QR Code Unit Pompa (${escapeHtml(currentSheet)}) — Total ${targetList.length} Titik</h2>
+                    <div class="grid">${cardsHtml}</div>
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() { window.print(); }, 600);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            win.document.close();
+        }
+
+        async function openScannerModal() {
+            const modal = document.getElementById('qrScannerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('manualPompaScanInput').value = '';
+
+            try {
+                html5QrScanner = new Html5Qrcode('qrReaderBox');
+                await html5QrScanner.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 210, height: 210 } },
+                    (decodedText) => {
+                        closeScannerModal();
+                        applyPompaScan(decodedText);
+                    },
+                    () => {}
+                );
+            } catch (_) {
+                document.getElementById('qrReaderBox').innerHTML =
+                    `<div class="p-6 text-center text-xs text-slate-300">Kamera tidak tersedia atau izin ditolak.<br>Gunakan input nomor pompa di bawah atau scan langsung dengan kamera HP Anda.</div>`;
+            }
+        }
+
+        async function closeScannerModal() {
+            if (html5QrScanner) {
+                try {
+                    await html5QrScanner.stop();
+                    html5QrScanner.clear();
+                } catch (_) {}
+                html5QrScanner = null;
+            }
+            const modal = document.getElementById('qrScannerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handlePompaScanPayload(val) {
+            if (!val || !val.trim()) return;
+            closeScannerModal();
+            applyPompaScan(val.trim());
+        }
+
+        // === CRUD MASTER DATA POMPA (KHUSUS ADMIN) ===
         async function submitNewPompa(e) {
             e.preventDefault();
+            if (!window.isAdminUser) return showToast('Hanya Admin yang dapat menambah master data pompa.', true);
+
             const btn = document.getElementById('btnSubmitPompa');
             const origHtml = btn.innerHTML;
             btn.disabled = true;
@@ -404,6 +1060,7 @@
         }
 
         function openEditModal(rowIndex) {
+            if (!window.isAdminUser) return;
             const item = allRows.find(r => Number(r.row_index) === Number(rowIndex));
             if (!item) return;
 
@@ -427,6 +1084,8 @@
 
         async function submitEditPompa(e) {
             e.preventDefault();
+            if (!window.isAdminUser) return;
+
             const btn = document.getElementById('btnSaveEdit');
             btn.disabled = true;
             btn.innerText = 'Menyimpan...';
@@ -453,6 +1112,7 @@
         }
 
         async function deletePompaRow(rowIndex, namaGedung) {
+            if (!window.isAdminUser) return;
             if (!confirm(`Hapus permanen data pompa "${namaGedung}" dari Google Spreadsheet (${currentSheet})?`)) return;
             try {
                 await postToPompaSheet({

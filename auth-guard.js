@@ -13,11 +13,11 @@ window.isAdminUser = false;
 window.isTeknisiUser = false;
 window.isQrGuestMode = false;
 
-// Cek apakah dibuka via scan QR pengambilan inventaris (?scan=...)
+// Cek apakah dibuka via scan QR inventaris atau pompa (?scan=...)
 const _urlParams = new URLSearchParams(window.location.search);
 const _rawPath = window.location.pathname.split('/').pop().toLowerCase();
-const _isInventarisRoute = (_rawPath === 'inventaris.html' || _rawPath === 'inventaris');
-const _isQrScanAccess = _isInventarisRoute && _urlParams.has('scan');
+const _isQrEligibleRoute = ['inventaris.html', 'inventaris', 'pompa.html', 'pompa'].includes(_rawPath);
+const _isQrScanAccess = _isQrEligibleRoute && _urlParams.has('scan');
 
 const _isBlockedPageForViewer = VIEWER_BLOCKED_PAGES.some(
   p => _rawPath === p || _rawPath === p.replace('.html', '')
@@ -124,7 +124,6 @@ if (cachedRole) {
     }
   }
 } else if (_isQrScanAccess) {
-  // Buka langsung tanpa login jika diakses melalui Scan QR Code (?scan=...)
   setRoleFlags('TEKNISI');
   window.isQrGuestMode = true;
   document.documentElement.style.visibility = 'visible';
@@ -140,7 +139,6 @@ if (cachedRole) {
 
   if (!session || !session.user) {
     sessionStorage.removeItem(ROLE_CACHE_KEY);
-    // Jika dibuka dari scan QR barang, izinkan mode akses cepat Teknisi tanpa redirect ke login.html
     if (_isQrScanAccess) {
       setRoleFlags('TEKNISI');
       window.isQrGuestMode = true;
