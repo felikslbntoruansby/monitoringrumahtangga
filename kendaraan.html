@@ -35,12 +35,27 @@
                         <span id="kendaraanSyncBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Terhubung</span>
                     </div>
                     <p id="kendaraanSyncDesc" class="text-[11px] text-slate-500 mt-0.5">
-                        Sinkronisasi dua arah langsung ke Spreadsheet Peminjaman Kendaraan Dinas.
+                        Sinkronisasi dua arah per tahun langsung ke Spreadsheet Peminjaman Kendaraan Dinas.
                     </p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <!-- PILIH TAHUN ANGGARAN -->
+                <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                    <label for="selectYear" class="text-[11px] font-extrabold text-[#0B2545]">Tahun:</label>
+                    <select id="selectYear" onchange="onYearChange(this.value)"
+                        class="bg-white border border-slate-300 rounded px-2 py-1 text-xs font-extrabold text-[#14532D] focus:outline-none">
+                        <option value="2026">2026</option>
+                    </select>
+                </div>
+
+                <!-- BUAT TAB TAHUN BARU -->
+                <button onclick="createNextYearSheet()" id="btnNewYear"
+                    class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                    <i class="fa-solid fa-calendar-plus"></i> <span id="lblNextYear">Buat Tahun 2027</span>
+                </button>
+
                 <a id="btnOpenKendaraanSheet" href="https://docs.google.com/spreadsheets/d/1CYtVS5SrntJWiiMUkVH63qBt97Dsov0C7PBYs2k6Z3M/edit" target="_blank"
                    class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
                     <i class="fa-solid fa-up-right-from-square"></i> Buka Spreadsheet
@@ -56,14 +71,14 @@
         <!-- KPI RINGKAS KENDARAAN (KHUSUS ADMIN) -->
         <div id="adminKpiSection" class="admin-only hidden grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
-                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Total Booking Kendaraan</p>
+                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Total Booking (<span class="active-year-label">2026</span>)</p>
                 <p id="statTotal" class="text-3xl font-extrabold text-[#0B2545] mt-1">0</p>
                 <p id="statFilterNote" class="text-[11px] text-slate-400 mt-1">Sesuai Filter Aktif</p>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-amber-600">
                 <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Disetujui / Bertugas</p>
                 <p id="statDisetujui" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
-                <p class="text-[11px] text-amber-600 mt-1">Perjalanan Terkonfirmasi</p>
+                <p id="statDisetujuiNote" class="text-[11px] text-amber-600 mt-1">Jadwal Terkonfirmasi</p>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-sky-600">
                 <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Selesai / Menunggu</p>
@@ -93,24 +108,24 @@
                             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Pilih Kendaraan &amp; Nopol *</label>
-                        <input type="text" name="kendaraan" list="listKendaraan" required placeholder="Pilih atau ketik kendaraan & nopol..."
+                        <label class="block font-bold text-slate-700 mb-1">Pilih Kendaraan *</label>
+                        <input type="text" name="kendaraan" list="listKendaraan" required placeholder="Pilih atau ketik kendaraan..."
                             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <datalist id="listKendaraan">
-                            <option value="Bus Besar L 7726 AP">
-                            <option value="Bus Kecil L 7701 AP">
-                            <option value="Truck L 9247 AP">
                             <option value="Innova L 1304 BP">
                             <option value="Innova L 1303 BP">
-                            <option value="Hiace L 7540 GP">
-                            <option value="Triton L 9923 AP">
-                            <option value="Evalia L 1310 BP">
-                            <option value="Fortuner L 1742 HP">
-                            <option value="Ambulance Hiace L 1618 BP">
-                            <option value="Ambulance Hilux L 1619 BP">
-                            <option value="Pickup L 9934 P">
-                            <option value="Vario L 6083 BP">
-                            <option value="CBR L 6082 BP">
+                            <option value="Hiace">
+                            <option value="Ambulance Hiace">
+                            <option value="Ambulance Hilux">
+                            <option value="Triton">
+                            <option value="Fortuner">
+                            <option value="Evalia">
+                            <option value="Pick Up">
+                            <option value="Bus Besar">
+                            <option value="Bus Kecil">
+                            <option value="Truck">
+                            <option value="Calya">
+                            <option value="Innova Sewa">
                         </datalist>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
@@ -126,13 +141,23 @@
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Jam Berangkat *</label>
-                            <input type="text" name="jam_berangkat" required placeholder="07.30 WIB"
+                            <input type="time" name="jam_berangkat" required value="07:30"
                                 class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Nama Driver</label>
-                            <input type="text" name="driver" placeholder="Contoh: Nur Wahyudi"
+                            <input type="text" name="driver" list="listDriver" placeholder="Contoh: Nur Wahyudi"
                                 class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
+                            <datalist id="listDriver">
+                                <option value="Nur Wahyudi">
+                                <option value="Arief Sulaiman">
+                                <option value="Indra Setiawan">
+                                <option value="Wismoyo Tri Wibowo">
+                                <option value="Pujas Didik Wahyudi">
+                                <option value="Anang Rivai Indarmawan">
+                                <option value="M. Ghozali Z">
+                                <option value="Prasetyo Adi Wiyono">
+                            </datalist>
                         </div>
                     </div>
                     <div>
@@ -150,10 +175,12 @@
             <div id="adminScheduleSection" class="admin-only hidden lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
                 <div class="p-4 border-b border-slate-200 bg-slate-50/70 space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2">
-                        <h2 class="font-extrabold text-base text-[#0B2545]">Daftar Jadwal Peminjaman Kendaraan</h2>
+                        <h2 class="font-extrabold text-base text-[#0B2545]">
+                            Daftar Jadwal Peminjaman Kendaraan (<span class="active-year-label">2026</span>)
+                        </h2>
                         <div class="flex flex-wrap items-center gap-2">
                             <button onclick="printMonthlyReport()" class="px-3.5 py-2 bg-[#0B2545] hover:bg-[#133863] text-white rounded-lg text-xs font-bold transition cursor-pointer">
-                                <i class="fas fa-print mr-1"></i> Cetak Laporan Bulanan
+                                <i class="fas fa-print mr-1"></i> Cetak Laporan
                             </button>
                             <button onclick="exportMonthlyExcel()" class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition cursor-pointer">
                                 <i class="fas fa-file-excel mr-1"></i> Ekspor Excel
@@ -177,11 +204,12 @@
                                 <option value="Disetujui">Disetujui</option>
                                 <option value="Menunggu Persetujuan">Menunggu Persetujuan</option>
                                 <option value="Selesai">Selesai</option>
+                                <option value="Dibatalkan">Dibatalkan</option>
                             </select>
                         </div>
                         <div class="sm:col-span-5 relative">
                             <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                            <input type="search" id="searchInput" oninput="renderTable()" placeholder="Cari kendaraan, nopol, driver, tujuan..."
+                            <input type="search" id="searchInput" oninput="renderTable()" placeholder="Cari kendaraan, driver, pemohon, tujuan..."
                                 class="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                     </div>
@@ -192,9 +220,9 @@
                         <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
                             <tr>
                                 <th class="p-3.5 text-center w-12">No.</th>
-                                <th class="p-3.5">Tanggal &amp; Jam</th>
+                                <th class="p-3.5">Tanggal, Hari &amp; Jam</th>
                                 <th class="p-3.5">Kendaraan &amp; Driver</th>
-                                <th class="p-3.5">Pemohon &amp; Tujuan</th>
+                                <th class="p-3.5">Kegiatan &amp; Pemohon</th>
                                 <th class="p-3.5">Status</th>
                                 <th class="p-3.5 text-right">Aksi Admin</th>
                             </tr>
@@ -221,38 +249,39 @@
                 </button>
             </div>
             <form id="editForm" onsubmit="submitEdit(event)" class="space-y-3 text-xs">
-                <input type="hidden" id="editId">
+                <input type="hidden" id="editRowIndex">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Nama Pemohon / Unit Kerja *</label>
-                    <input type="text" id="editPeminjam" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Kendaraan &amp; Nopol *</label>
+                    <label class="block font-bold text-slate-700 mb-1">Kendaraan *</label>
                     <input type="text" id="editKendaraan" list="listKendaraan" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Tanggal Berangkat *</label>
-                        <input type="date" id="editTglBerangkat" required class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                        <label class="block font-bold text-slate-700 mb-1">Tanggal *</label>
+                        <input type="date" id="editTanggal" required class="w-full border border-slate-300 rounded-xl px-3 py-2">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Tanggal Kembali</label>
-                        <input type="date" id="editTglKembali" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                        <label class="block font-bold text-slate-700 mb-1">Jam *</label>
+                        <input type="text" id="editJam" required placeholder="07:30" class="w-full border border-slate-300 rounded-xl px-3 py-2">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jam Berangkat *</label>
-                        <input type="text" id="editJamBerangkat" required class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                        <label class="block font-bold text-slate-700 mb-1">Sesi Waktu</label>
+                        <select id="editSesi" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+                            <option value="Pagi">Pagi</option>
+                            <option value="Siang">Siang</option>
+                            <option value="Sore">Sore</option>
+                            <option value="Malam">Malam</option>
+                        </select>
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Nama Driver</label>
-                        <input type="text" id="editDriver" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                        <input type="text" id="editDriver" list="listDriver" class="w-full border border-slate-300 rounded-xl px-3 py-2">
                     </div>
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Tujuan &amp; Keperluan *</label>
-                    <textarea id="editTujuan" rows="2" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2"></textarea>
+                    <label class="block font-bold text-slate-700 mb-1">Kegiatan &amp; Pemohon *</label>
+                    <textarea id="editKegiatan" rows="3" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2"></textarea>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Status *</label>
@@ -260,6 +289,7 @@
                         <option value="Disetujui">Disetujui</option>
                         <option value="Menunggu Persetujuan">Menunggu Persetujuan</option>
                         <option value="Selesai">Selesai</option>
+                        <option value="Dibatalkan">Dibatalkan</option>
                     </select>
                 </div>
                 <div class="pt-2 flex gap-2">
@@ -277,8 +307,10 @@
     <div id="toast" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
 
     <script>
-        const KENDARAAN_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzXXUxPibhoq0OaE9b6p___yxxgcMTggkWGcBpcsUK0fnwaeqoLHgGj9T9hty57TLCi-Q/exec';
+        const KENDARAAN_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx2ie1pRhFE_jyKf0ZHd3eEOsnHhjw3WGCzNJ8imvha0-zm1fjbQlUN2g4tfpeoz-xpeg/exec';
 
+        let selectedYear = '2026';
+        let availableYears = ['2026', '2025', '2024'];
         let allRows = [];
         let adminInitialized = false;
 
@@ -290,8 +322,37 @@
             setTimeout(() => el.remove(), 4000);
         }
 
+        function updateYearLabels() {
+            document.querySelectorAll('.active-year-label').forEach(el => {
+                el.innerText = selectedYear;
+            });
+
+            const sel = document.getElementById('selectYear');
+            if (sel) {
+                sel.innerHTML = availableYears.map(y =>
+                    `<option value="${y}" ${y === selectedYear ? 'selected' : ''}>${y}</option>`
+                ).join('');
+            }
+
+            const maxYear = Math.max(...availableYears.map(Number));
+            const nextYear = String(maxYear + 1);
+            const lbl = document.getElementById('lblNextYear');
+            const btnNew = document.getElementById('btnNewYear');
+            if (lbl) lbl.innerText = `Buat Tahun ${nextYear}`;
+            if (btnNew) {
+                btnNew.dataset.nextYear = nextYear;
+                btnNew.dataset.sourceYear = String(maxYear);
+            }
+        }
+
+        function onYearChange(newYear) {
+            selectedYear = newYear;
+            updateYearLabels();
+            loadData(false);
+        }
+
         function formatBulanLabel(ym) {
-            if (!ym) return 'Semua Periode Bulan';
+            if (!ym) return `Semua Bulan (${selectedYear})`;
             const [y, m] = ym.split('-');
             const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
             return `${namaBulan[parseInt(m, 10) - 1] || m} ${y}`;
@@ -304,26 +365,6 @@
             if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}`;
             const dmy = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
             if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}`;
-            const monthMap = {
-                jan: '01', januari: '01', january: '01',
-                feb: '02', februari: '02', february: '02',
-                mar: '03', maret: '03', march: '03',
-                apr: '04', april: '04',
-                mei: '05', may: '05',
-                jun: '06', juni: '06', june: '06',
-                jul: '07', juli: '07', july: '07',
-                agu: '08', ags: '08', agustus: '08', aug: '08', august: '08',
-                sep: '09', sept: '09', september: '09',
-                okt: '10', oktober: '10', oct: '10', october: '10',
-                nov: '11', november: '11',
-                des: '12', desember: '12', dec: '12', december: '12'
-            };
-            const textMatch = s.toLowerCase().match(/\b([a-z]{3,9})\b[\s,.-]+\d{1,2}[\s,.-]+(\d{4})|\b\d{1,2}[\s,.-]+([a-z]{3,9})[\s,.-]+(\d{4})/);
-            if (textMatch) {
-                const mName = textMatch[1] || textMatch[3];
-                const year = textMatch[2] || textMatch[4];
-                if (monthMap[mName]) return `${year}-${monthMap[mName]}`;
-            }
             return '';
         }
 
@@ -333,8 +374,13 @@
             renderTable();
         }
 
+        // Pengaturan ketat hak akses:
+        // ADMIN -> melihat panel sinkronisasi, KPI, form booking, & tabel daftar jadwal
+        // TEKNISI & VIEWER -> hanya melihat Form Booking Kendaraan
         function syncRoleLayout() {
-            const isAdmin = Boolean(window.isAdminUser);
+            const cachedRole = (sessionStorage.getItem('rt_poltekbang_role_cache') || '').toUpperCase();
+            const isAdmin = Boolean(window.isAdminUser) || cachedRole === 'ADMIN';
+
             const syncBar = document.getElementById('adminSyncBar');
             const kpiSection = document.getElementById('adminKpiSection');
             const scheduleSection = document.getElementById('adminScheduleSection');
@@ -350,13 +396,14 @@
                 }
                 if (!adminInitialized) {
                     adminInitialized = true;
+                    updateYearLabels();
                     loadData(false);
                 }
             } else {
-                syncBar?.remove();
-                kpiSection?.remove();
-                scheduleSection?.remove();
-                document.getElementById('editModal')?.remove();
+                syncBar?.classList.add('hidden');
+                kpiSection?.classList.add('hidden');
+                scheduleSection?.classList.add('hidden');
+                closeEditModal();
                 if (formWrapper) {
                     formWrapper.classList.remove('lg:col-span-4');
                     formWrapper.classList.add('lg:col-span-6', 'lg:col-start-4');
@@ -365,7 +412,9 @@
         }
 
         async function loadData(notify = false) {
-            if (!window.isAdminUser) return;
+            const cachedRole = (sessionStorage.getItem('rt_poltekbang_role_cache') || '').toUpperCase();
+            if (!window.isAdminUser && cachedRole !== 'ADMIN') return;
+
             const btn = document.getElementById('btnRefreshKendaraan');
             const badge = document.getElementById('kendaraanSyncBadge');
             const desc = document.getElementById('kendaraanSyncDesc');
@@ -376,27 +425,48 @@
             }
 
             try {
-                const res = await fetch(`${KENDARAAN_APPS_SCRIPT_URL}?t=${Date.now()}`);
+                const res = await fetch(`${KENDARAAN_APPS_SCRIPT_URL}?year=${encodeURIComponent(selectedYear)}&t=${Date.now()}`);
                 const json = await res.json();
                 if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat data.');
+
+                if (Array.isArray(json.available_years) && json.available_years.length > 0) {
+                    availableYears = json.available_years;
+                    if (!availableYears.includes(selectedYear)) {
+                        selectedYear = availableYears[0];
+                    }
+                    updateYearLabels();
+                }
 
                 if (json.spreadsheet_url) {
                     const linkBtn = document.getElementById('btnOpenKendaraanSheet');
                     if (linkBtn) linkBtn.href = json.spreadsheet_url;
                 }
 
-                allRows = (json.data || []).sort((a, b) => Number(a.id) - Number(b.id));
+                // Mapping kolom dari Spreadsheet ("Tahun YYYY") ke objek aplikasi
+                allRows = (json.data || []).map((r, idx) => ({
+                    row_index: Number(r.row_index || idx + 2),
+                    no: Number(r.no || r['No.'] || idx + 1),
+                    timestamp: r.timestamp || r['Timestamp'] || '',
+                    tanggal: r.tanggal || r['Tanggal'] || '',
+                    hari: r.hari || r['Hari'] || '',
+                    sesi_waktu: r.sesi_waktu || r['Sesi Waktu'] || '',
+                    jam: r.jam || r['Jam'] || '',
+                    kendaraan: r.kendaraan || r['Kendaraan'] || '',
+                    driver: r.driver || r['Driver'] || '-',
+                    kegiatan: r.kegiatan || r['Kegiatan'] || '',
+                    status: r.status || r['Status'] || 'Disetujui'
+                }));
 
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
-                    badge.innerText = 'Tersinkronisasi';
+                    badge.innerText = `Aktif ${json.sheet_name || 'Tahun ' + selectedYear}`;
                 }
                 if (desc) {
-                    desc.innerText = `Terhubung ke tab "${json.sheet_name}" • ${allRows.length} perjalanan • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
+                    desc.innerText = `Terhubung ke tab "${json.sheet_name}" • ${allRows.length.toLocaleString('id-ID')} perjalanan • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
                 }
 
                 renderTable();
-                if (notify) showToast(`Berhasil memuat ${allRows.length} jadwal kendaraan!`);
+                if (notify) showToast(`Berhasil memuat ${allRows.length.toLocaleString('id-ID')} jadwal tahun ${selectedYear}!`);
             } catch (err) {
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
@@ -412,30 +482,63 @@
             }
         }
 
+        async function createNextYearSheet() {
+            if (!window.isAdminUser) return;
+            const btn = document.getElementById('btnNewYear');
+            const nextYear = btn?.dataset.nextYear || '2027';
+            const sourceYear = btn?.dataset.sourceYear || '2026';
+
+            if (!confirm(`Buat tab baru "Tahun ${nextYear}" di Spreadsheet?\n\n• Struktur header & validasi status akan disalin dari Tahun ${sourceYear}.\n• Isi tabel Tahun ${nextYear} dimulai kosong untuk transaksi baru.\n• Data arsip Tahun ${sourceYear} tetap aman.`)) {
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyiapkan ${nextYear}...`;
+
+            try {
+                await postToSpreadsheet({
+                    action: 'create_year',
+                    source_year: sourceYear,
+                    target_year: nextYear
+                });
+                selectedYear = nextYear;
+                if (!availableYears.includes(nextYear)) availableYears.unshift(nextYear);
+                updateYearLabels();
+                await loadData(false);
+                showToast(`Tab "Tahun ${nextYear}" berhasil dibuat!`);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                updateYearLabels();
+            }
+        }
+
         function getFilteredRows() {
             const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
             const monthVal = document.getElementById('filterMonth')?.value || '';
             const statusVal = document.getElementById('filterStatus')?.value || '';
 
             return allRows.filter(r => {
-                const ym = extractYearMonth(r.tgl_berangkat) || extractYearMonth(r.tgl_kembali);
+                const ym = extractYearMonth(r.tanggal);
                 const matchMonth = !monthVal || ym === monthVal;
                 const matchStatus = !statusVal || String(r.status || '').toLowerCase() === statusVal.toLowerCase();
-                const text = `${r.id} ${r.kendaraan || ''} ${r.driver || ''} ${r.nama_peminjam || ''} ${r.tujuan || ''}`.toLowerCase();
+                const text = `${r.no} ${r.tanggal} ${r.hari} ${r.kendaraan} ${r.driver} ${r.kegiatan} ${r.status}`.toLowerCase();
                 return matchMonth && matchStatus && text.includes(q);
             });
         }
 
         function renderTable() {
-            if (!window.isAdminUser) return;
+            const cachedRole = (sessionStorage.getItem('rt_poltekbang_role_cache') || '').toUpperCase();
+            if (!window.isAdminUser && cachedRole !== 'ADMIN') return;
 
             const filtered = getFilteredRows();
             const monthVal = document.getElementById('filterMonth')?.value || '';
 
-            document.getElementById('statTotal').innerText = filtered.length;
+            document.getElementById('statTotal').innerText = filtered.length.toLocaleString('id-ID');
             document.getElementById('statFilterNote').innerText = formatBulanLabel(monthVal);
-            document.getElementById('statDisetujui').innerText = filtered.filter(r => r.status === 'Disetujui').length;
-            document.getElementById('statSelesai').innerText = filtered.filter(r => r.status !== 'Disetujui').length;
+            document.getElementById('statDisetujui').innerText = filtered.filter(r => r.status === 'Disetujui').length.toLocaleString('id-ID');
+            document.getElementById('statSelesai').innerText = filtered.filter(r => r.status !== 'Disetujui').length.toLocaleString('id-ID');
 
             const tbody = document.getElementById('tableBody');
             if (!tbody) return;
@@ -445,35 +548,39 @@
                 return;
             }
 
-            tbody.innerHTML = filtered.map(r => {
+            // Tampilkan data terbaru di urutan atas agar Admin mudah melihat jadwal terbaru
+            const displayRows = [...filtered].reverse();
+
+            tbody.innerHTML = displayRows.map(r => {
                 const badge = r.status === 'Selesai'
-                    ? 'bg-slate-100 text-slate-600'
-                    : (r.status === 'Disetujui' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800');
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : (r.status === 'Disetujui'
+                        ? 'bg-amber-100 text-amber-800'
+                        : (r.status === 'Dibatalkan' ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-800'));
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="p-3.5 text-center font-bold text-slate-600">${r.id}</td>
+                        <td class="p-3.5 text-center font-bold text-slate-600">${r.no}</td>
                         <td class="p-3.5 whitespace-nowrap">
-                            <div class="font-bold text-slate-900">${escapeHtml(r.tgl_berangkat)}${r.tgl_kembali && r.tgl_kembali !== '-' && r.tgl_kembali !== r.tgl_berangkat ? ` s/d ${escapeHtml(r.tgl_kembali)}` : ''}</div>
-                            <div class="text-[11px] font-semibold text-emerald-600 mt-0.5">Jam: ${escapeHtml(r.jam_berangkat || '-')}</div>
+                            <div class="font-bold text-slate-900">${escapeHtml(r.tanggal)} <span class="text-slate-500 font-semibold">(${escapeHtml(r.hari || '-')})</span></div>
+                            <div class="text-[11px] font-semibold text-emerald-700 mt-0.5">${escapeHtml(r.sesi_waktu || '')} • Jam ${escapeHtml(r.jam || '-')}</div>
                         </td>
                         <td class="p-3.5">
                             <div class="font-bold text-slate-900">${escapeHtml(r.kendaraan)}</div>
                             <div class="text-[11px] text-slate-500 mt-0.5">Driver: <b>${escapeHtml(r.driver || '-')}</b></div>
                         </td>
                         <td class="p-3.5">
-                            <div class="font-bold text-slate-800">${escapeHtml(r.nama_peminjam)}</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(r.tujuan || '-')}</div>
+                            <div class="text-slate-800 font-medium">${escapeHtml(r.kegiatan || '-')}</div>
                         </td>
                         <td class="p-3.5 whitespace-nowrap">
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(r.status || 'Disetujui')}</span>
                         </td>
                         <td class="p-3.5 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-1">
-                                ${r.status !== 'Disetujui' ? `<button onclick="setStatus(${r.id}, 'Disetujui')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg font-bold cursor-pointer" title="Setujui"><i class="fas fa-check"></i></button>` : ''}
-                                ${r.status !== 'Selesai' ? `<button onclick="setStatus(${r.id}, 'Selesai')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-bold cursor-pointer" title="Selesai"><i class="fas fa-flag-checkered"></i></button>` : ''}
-                                <button onclick="openEditModal(${r.id})" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Edit"><i class="fas fa-pen"></i></button>
-                                <button onclick="deleteRow(${r.id})" class="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus"><i class="fas fa-trash"></i></button>
+                                ${r.status !== 'Disetujui' ? `<button onclick="setStatus(${r.row_index}, 'Disetujui')" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Setujui"><i class="fas fa-check"></i></button>` : ''}
+                                ${r.status !== 'Selesai' ? `<button onclick="setStatus(${r.row_index}, 'Selesai')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg font-bold cursor-pointer" title="Selesai"><i class="fas fa-flag-checkered"></i></button>` : ''}
+                                <button onclick="openEditModal(${r.row_index})" class="px-2 py-1 bg-sky-100 hover:bg-sky-200 text-sky-800 rounded-lg font-bold cursor-pointer" title="Edit"><i class="fas fa-pen"></i></button>
+                                <button onclick="deleteRow(${r.row_index}, ${r.no})" class="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus"><i class="fas fa-trash"></i></button>
                             </div>
                         </td>
                     </tr>
@@ -492,6 +599,7 @@
             return json;
         }
 
+        // Submit Form Booking (Dapat digunakan Admin, Teknisi, maupun Viewer)
         async function submitBooking(e) {
             e.preventDefault();
             const btn = document.getElementById('btnSubmitBooking');
@@ -501,14 +609,43 @@
 
             try {
                 const fd = new FormData(e.target);
-                const payload = Object.fromEntries(fd.entries());
-                payload.action = 'upsert';
-                payload.status = window.isAdminUser ? 'Disetujui' : 'Menunggu Persetujuan';
+                const pemohon = String(fd.get('nama_peminjam') || '').trim();
+                const kendaraan = String(fd.get('kendaraan') || '').trim();
+                const tglBerangkat = String(fd.get('tgl_berangkat') || '').trim();
+                const tglKembali = String(fd.get('tgl_kembali') || '').trim();
+                const jamBerangkat = String(fd.get('jam_berangkat') || '07:30').trim();
+                const driver = String(fd.get('driver') || '').trim() || '-';
+                const tujuan = String(fd.get('tujuan') || '').trim();
 
-                await postToSpreadsheet(payload);
+                // Tentukan tab tahun otomatis dari Tanggal Berangkat (mis. 2026-12-05 -> "2026")
+                const bookingYear = tglBerangkat ? tglBerangkat.slice(0, 4) : selectedYear;
+
+                // Gabungkan Pemohon & Tanggal Kembali ke kolom Kegiatan agar seragam dengan format Spreadsheet
+                let kegiatanFormatted = `[${pemohon}] ${tujuan}`;
+                if (tglKembali && tglKembali !== tglBerangkat) {
+                    const [ky, km, kd] = tglKembali.split('-');
+                    kegiatanFormatted += ` (s.d. ${kd}/${km}/${ky})`;
+                }
+
+                const isAdmin = Boolean(window.isAdminUser);
+                await postToSpreadsheet({
+                    action: 'upsert',
+                    year: bookingYear,
+                    tanggal: tglBerangkat,
+                    jam: jamBerangkat,
+                    kendaraan: kendaraan,
+                    driver: driver,
+                    kegiatan: kegiatanFormatted,
+                    status: isAdmin ? 'Disetujui' : 'Menunggu Persetujuan'
+                });
+
                 e.target.reset();
                 showToast('Pengajuan peminjaman kendaraan berhasil dikirim ke Spreadsheet!');
-                if (window.isAdminUser) await loadData(false);
+                if (isAdmin) {
+                    selectedYear = bookingYear;
+                    updateYearLabels();
+                    await loadData(false);
+                }
             } catch (err) {
                 showToast(err.message, true);
             } finally {
@@ -517,20 +654,19 @@
             }
         }
 
-        function openEditModal(id) {
+        function openEditModal(rowIndex) {
             if (!window.isAdminUser) return;
-            const item = allRows.find(r => Number(r.id) === Number(id));
+            const item = allRows.find(r => Number(r.row_index) === Number(rowIndex));
             if (!item) return;
 
-            document.getElementById('editId').value = item.id;
-            document.getElementById('editIdLabel').innerText = item.id;
-            document.getElementById('editPeminjam').value = item.nama_peminjam || '';
+            document.getElementById('editRowIndex').value = item.row_index;
+            document.getElementById('editIdLabel').innerText = item.no;
             document.getElementById('editKendaraan').value = item.kendaraan || '';
-            document.getElementById('editTglBerangkat').value = item.tgl_berangkat || '';
-            document.getElementById('editTglKembali').value = (item.tgl_kembali && item.tgl_kembali !== '-') ? item.tgl_kembali : '';
-            document.getElementById('editJamBerangkat').value = item.jam_berangkat || '';
+            document.getElementById('editTanggal').value = item.tanggal || '';
+            document.getElementById('editJam').value = item.jam || '';
+            document.getElementById('editSesi').value = item.sesi_waktu || 'Pagi';
             document.getElementById('editDriver').value = (item.driver && item.driver !== '-') ? item.driver : '';
-            document.getElementById('editTujuan').value = item.tujuan || '';
+            document.getElementById('editKegiatan').value = item.kegiatan || '';
             document.getElementById('editStatus').value = item.status || 'Disetujui';
 
             const modal = document.getElementById('editModal');
@@ -555,14 +691,14 @@
             try {
                 await postToSpreadsheet({
                     action: 'upsert',
-                    id: Number(document.getElementById('editId').value),
-                    nama_peminjam: document.getElementById('editPeminjam').value.trim(),
+                    year: selectedYear,
+                    row_index: Number(document.getElementById('editRowIndex').value),
                     kendaraan: document.getElementById('editKendaraan').value.trim(),
-                    tgl_berangkat: document.getElementById('editTglBerangkat').value,
-                    tgl_kembali: document.getElementById('editTglKembali').value || '-',
-                    jam_berangkat: document.getElementById('editJamBerangkat').value.trim(),
+                    tanggal: document.getElementById('editTanggal').value,
+                    jam: document.getElementById('editJam').value.trim(),
+                    sesi_waktu: document.getElementById('editSesi').value,
                     driver: document.getElementById('editDriver').value.trim() || '-',
-                    tujuan: document.getElementById('editTujuan').value.trim(),
+                    kegiatan: document.getElementById('editKegiatan').value.trim(),
                     status: document.getElementById('editStatus').value
                 });
                 closeEditModal();
@@ -576,10 +712,15 @@
             }
         }
 
-        async function setStatus(id, status) {
+        async function setStatus(rowIndex, status) {
             if (!window.isAdminUser) return;
             try {
-                await postToSpreadsheet({ action: 'upsert', id: Number(id), status });
+                await postToSpreadsheet({
+                    action: 'upsert',
+                    year: selectedYear,
+                    row_index: Number(rowIndex),
+                    status
+                });
                 showToast(`Status diubah menjadi ${status}`);
                 await loadData(false);
             } catch (err) {
@@ -587,11 +728,15 @@
             }
         }
 
-        async function deleteRow(id) {
+        async function deleteRow(rowIndex, noUrut) {
             if (!window.isAdminUser) return;
-            if (!confirm(`Hapus jadwal peminjaman No. ${id} dari Spreadsheet?`)) return;
+            if (!confirm(`Hapus jadwal peminjaman No. ${noUrut} (Tahun ${selectedYear}) dari Spreadsheet?`)) return;
             try {
-                await postToSpreadsheet({ action: 'delete', id: Number(id) });
+                await postToSpreadsheet({
+                    action: 'delete',
+                    year: selectedYear,
+                    row_index: Number(rowIndex)
+                });
                 showToast('Jadwal berhasil dihapus dari Spreadsheet!');
                 await loadData(false);
             } catch (err) {
@@ -607,9 +752,9 @@
             const monthVal = document.getElementById('filterMonth').value;
             const periodeText = formatBulanLabel(monthVal);
             const tglCetak = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-            const sortedAsc = [...rows].sort((a, b) => Number(a.id) - Number(b.id));
+            const sortedAsc = [...rows].sort((a, b) => Number(a.no) - Number(b.no));
 
-            const win = window.open('', '_blank', 'width=950,height=700');
+            const win = window.open('', '_blank', 'width=1000,height=700');
             win.document.write(`
                 <html>
                 <head>
@@ -619,7 +764,7 @@
                         h2 { margin: 0; font-size: 16px; text-transform: uppercase; color: #0B2545; }
                         p { margin: 4px 0 14px 0; font-size: 12px; color: #475569; }
                         table { width: 100%; border-collapse: collapse; font-size: 11px; }
-                        th, td { border: 1px solid #94a3b8; padding: 7px 8px; text-align: left; }
+                        th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; }
                         th { background-color: #0B2545; color: #ffffff; text-align: center; }
                         tr:nth-child(even) { background-color: #f8fafc; }
                         .center { text-align: center; }
@@ -632,13 +777,13 @@
                         <thead>
                             <tr>
                                 <th style="width:36px;">No</th>
-                                <th>Tanggal Berangkat</th>
-                                <th>Tanggal Kembali</th>
+                                <th>Tanggal</th>
+                                <th>Hari</th>
+                                <th>Sesi</th>
                                 <th>Jam</th>
                                 <th>Kendaraan</th>
                                 <th>Driver</th>
-                                <th>Pemohon</th>
-                                <th>Tujuan &amp; Keperluan</th>
+                                <th>Kegiatan &amp; Pemohon</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -646,13 +791,13 @@
                             ${sortedAsc.map((r, idx) => `
                                 <tr>
                                     <td class="center">${idx + 1}</td>
-                                    <td class="center">${escapeHtml(r.tgl_berangkat || '-')}</td>
-                                    <td class="center">${escapeHtml(r.tgl_kembali || '-')}</td>
-                                    <td class="center">${escapeHtml(r.jam_berangkat || '-')}</td>
+                                    <td class="center">${escapeHtml(r.tanggal || '-')}</td>
+                                    <td class="center">${escapeHtml(r.hari || '-')}</td>
+                                    <td class="center">${escapeHtml(r.sesi_waktu || '-')}</td>
+                                    <td class="center">${escapeHtml(r.jam || '-')}</td>
                                     <td><strong>${escapeHtml(r.kendaraan || '-')}</strong></td>
                                     <td>${escapeHtml(r.driver || '-')}</td>
-                                    <td>${escapeHtml(r.nama_peminjam || '-')}</td>
-                                    <td>${escapeHtml(r.tujuan || '-')}</td>
+                                    <td>${escapeHtml(r.kegiatan || '-')}</td>
                                     <td class="center">${escapeHtml(r.status || '-')}</td>
                                 </tr>
                             `).join('')}
@@ -672,7 +817,7 @@
 
             const monthVal = document.getElementById('filterMonth').value;
             const periodeText = formatBulanLabel(monthVal);
-            const sortedAsc = [...rows].sort((a, b) => Number(a.id) - Number(b.id));
+            const sortedAsc = [...rows].sort((a, b) => Number(a.no) - Number(b.no));
 
             const tableHtml = `
                 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
@@ -684,13 +829,13 @@
                         <thead>
                             <tr style="background-color:#0B2545;color:#FFFFFF;font-weight:bold;">
                                 <th>No.</th>
-                                <th>Tanggal Berangkat</th>
-                                <th>Tanggal Kembali</th>
-                                <th>Jam Berangkat</th>
+                                <th>Tanggal</th>
+                                <th>Hari</th>
+                                <th>Sesi Waktu</th>
+                                <th>Jam</th>
                                 <th>Kendaraan</th>
                                 <th>Driver</th>
-                                <th>Pemohon</th>
-                                <th>Tujuan &amp; Keperluan</th>
+                                <th>Kegiatan &amp; Pemohon</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -698,13 +843,13 @@
                             ${sortedAsc.map((r, idx) => `
                                 <tr>
                                     <td align="center">${idx + 1}</td>
-                                    <td align="center">${escapeHtml(r.tgl_berangkat || '-')}</td>
-                                    <td align="center">${escapeHtml(r.tgl_kembali || '-')}</td>
-                                    <td align="center">${escapeHtml(r.jam_berangkat || '-')}</td>
+                                    <td align="center">${escapeHtml(r.tanggal || '-')}</td>
+                                    <td align="center">${escapeHtml(r.hari || '-')}</td>
+                                    <td align="center">${escapeHtml(r.sesi_waktu || '-')}</td>
+                                    <td align="center">${escapeHtml(r.jam || '-')}</td>
                                     <td>${escapeHtml(r.kendaraan || '-')}</td>
                                     <td>${escapeHtml(r.driver || '-')}</td>
-                                    <td>${escapeHtml(r.nama_peminjam || '-')}</td>
-                                    <td>${escapeHtml(r.tujuan || '-')}</td>
+                                    <td>${escapeHtml(r.kegiatan || '-')}</td>
                                     <td align="center">${escapeHtml(r.status || '-')}</td>
                                 </tr>
                             `).join('')}
@@ -717,7 +862,7 @@
             const blob = new Blob([tableHtml], { type: 'application/vnd.ms-excel' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = `Laporan_Kendaraan_Poltekbang_${monthVal || 'Semua'}.xls`;
+            link.download = `Laporan_Kendaraan_Poltekbang_${monthVal || selectedYear}.xls`;
             link.click();
             showToast('Laporan Excel Kendaraan berhasil diunduh!');
         }
