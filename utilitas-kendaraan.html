@@ -406,21 +406,23 @@
             }
 
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const marginX = 10;
 
             // Kop Dokumen
-            doc.setFillColor(11, 37, 69); // #0B2545
-            doc.rect(14, 10, 269, 18, 'F');
+            doc.setFillColor(11, 37, 69);
+            doc.rect(marginX, 10, pageWidth - marginX * 2, 18, 'F');
             doc.setTextColor(255, 255, 255);
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(12);
-            doc.text('POLITEKNIK PENERBANGAN SURABAYA - UNIT RUMAH TANGGA', 18, 17);
+            doc.setFontSize(13);
+            doc.text('POLITEKNIK PENERBANGAN SURABAYA - UNIT RUMAH TANGGA', marginX + 5, 17.5);
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9);
+            doc.setFontSize(9.5);
             const titleSub = currentTab === 'kendaraan'
                 ? `REKAPITULASI UTILITAS KENDARAAN DINAS (SHEET KENDARAAN) - TAHUN ANGGARAN ${selectedYear}`
                 : `REKAP PEMAKAIAN BULANAN JANUARI - DESEMBER (SHEET BULAN) - TAHUN ANGGARAN ${selectedYear}`;
-            doc.text(titleSub, 18, 23);
+            doc.text(titleSub, marginX + 5, 23.5);
 
             // Filter baris sesuai pencarian aktif & deteksi header
             const q = (document.getElementById('searchSheet').value || '').toLowerCase();
@@ -442,20 +444,62 @@
                 return showToast('Tidak ada baris data yang cocok dengan filter pencarian.', true);
             }
 
-            const headRow = nonEmptyRows[0].map(c => String(c ?? ''));
-            const bodyRows = nonEmptyRows.slice(1).map(r => r.map(c => String(c ?? '')));
+            // Buang kolom kosong di paling kanan jika ada
+            let maxCol = 0;
+            nonEmptyRows.forEach(r => {
+                for (let i = r.length - 1; i >= 0; i--) {
+                    if (String(r[i] ?? '').trim() !== '') {
+                        if (i + 1 > maxCol) maxCol = i + 1;
+                        break;
+                    }
+                }
+            });
+
+            const cleanRows = nonEmptyRows.map(r => r.slice(0, maxCol).map(c => String(c ?? '').trim()));
+
+            // Singkat nama bulan pada header agar tidak memakan ruang horizontal berlebih
+            const shortMonthMap = {
+                'JANUARI': 'JAN', 'FEBRUARI': 'FEB', 'MARET': 'MAR', 'APRIL': 'APR',
+                'MEI': 'MEI', 'JUNI': 'JUN', 'JULI': 'JUL', 'AGUSTUS': 'AGU',
+                'SEPTEMBER': 'SEP', 'OKTOBER': 'OKT', 'NOVEMBER': 'NOV', 'DESEMBER': 'DES'
+            };
+
+            const headRow = cleanRows[0].map(h => {
+                const up = h.toUpperCase();
+                return shortMonthMap[up] || h;
+            });
+
+            const secondRowIsSubHeader = cleanRows[1] && cleanRows[1].some(c => /^\(\d+\)$/.test(c));
+            const headRows = secondRowIsSubHeader ? [headRow, cleanRows[1]] : [headRow];
+            const bodyRows = cleanRows.slice(secondRowIsSubHeader ? 2 : 1);
+
+            const colStyles = {
+                0: { cellWidth: 8, halign: 'center' },
+                1: { cellWidth: currentTab === 'bulan' ? 52 : 42, halign: 'left', fontStyle: 'bold' }
+            };
+
+            if (currentTab === 'kendaraan') {
+                colStyles[2] = { cellWidth: 11 };
+                colStyles[3] = { cellWidth: 14 };
+                colStyles[4] = { cellWidth: 14 };
+                colStyles[5] = { cellWidth: 13 };
+                colStyles[6] = { cellWidth: 16 };
+            }
 
             doc.autoTable({
                 startY: 32,
-                head: [headRow],
+                margin: { left: marginX, right: marginX, bottom: 14 },
+                head: headRows,
                 body: bodyRows,
                 theme: 'grid',
+                tableWidth: pageWidth - marginX * 2,
                 styles: {
                     font: 'helvetica',
-                    fontSize: currentTab === 'bulan' ? 6.5 : 7,
-                    cellPadding: 1.8,
+                    fontSize: currentTab === 'bulan' ? 7.5 : 6.2,
+                    cellPadding: { top: 1.8, right: 1, bottom: 1.8, left: 1 },
                     valign: 'middle',
                     halign: 'center',
+                    overflow: 'linebreak',
                     lineColor: [203, 213, 225],
                     lineWidth: 0.2,
                     textColor: [30, 41, 59]
@@ -464,32 +508,36 @@
                     fillColor: [11, 37, 69],
                     textColor: [255, 255, 255],
                     fontStyle: 'bold',
-                    halign: 'center'
+                    fontSize: currentTab === 'bulan' ? 7.5 : 5.5,
+                    halign: 'center',
+                    valign: 'middle'
                 },
-                columnStyles: {
-                    1: { halign: 'left', fontStyle: 'bold', cellWidth: currentTab === 'bulan' ? 42 : 46 }
-                },
+                columnStyles: colStyles,
                 didParseCell: function(data) {
+                    if (data.section === 'head' && data.row.index === 1) {
+                        data.cell.styles.fillColor = [22, 56, 99];
+                        data.cell.styles.fontSize = 5.5;
+                    }
                     if (data.section === 'body') {
                         const rowRaw = data.row.raw || [];
                         const isHariKerja = rowRaw.some(c => String(c).toUpperCase().includes('HARI KERJA'));
                         const isTotalRow = rowRaw.some(c => ['TOTAL', 'JUMLAH', 'RATA-RATA'].includes(String(c).trim().toUpperCase()));
                         if (isHariKerja) {
-                            data.cell.styles.fillColor = [254, 243, 199]; // amber-100
+                            data.cell.styles.fillColor = [254, 243, 199];
                             data.cell.styles.fontStyle = 'bold';
                         } else if (isTotalRow) {
-                            data.cell.styles.fillColor = [209, 250, 229]; // emerald-100
+                            data.cell.styles.fillColor = [209, 250, 229];
                             data.cell.styles.fontStyle = 'bold';
                         }
                     }
                 },
-                didDrawPage: function(data) {
-                    doc.setFontSize(7.5);
+                didDrawPage: function() {
+                    doc.setFontSize(8);
                     doc.setTextColor(100, 116, 139);
                     doc.text(
                         `Dicetak pada: ${new Date().toLocaleString('id-ID')} • Halaman ${doc.internal.getNumberOfPages()}`,
-                        14,
-                        doc.internal.pageSize.height - 7
+                        marginX,
+                        doc.internal.pageSize.height - 6
                     );
                 }
             });
