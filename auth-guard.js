@@ -11,9 +11,14 @@ let userRole = 'VIEWER';
 window.currentUserRole = 'VIEWER';
 window.isAdminUser = false;
 window.isTeknisiUser = false;
+window.isQrGuestMode = false;
 
-// Cek halaman yang diblokir sebelum path diubah ke '/'
+// Cek apakah dibuka via scan QR pengambilan inventaris (?scan=...)
+const _urlParams = new URLSearchParams(window.location.search);
 const _rawPath = window.location.pathname.split('/').pop().toLowerCase();
+const _isInventarisRoute = (_rawPath === 'inventaris.html' || _rawPath === 'inventaris');
+const _isQrScanAccess = _isInventarisRoute && _urlParams.has('scan');
+
 const _isBlockedPageForViewer = VIEWER_BLOCKED_PAGES.some(
   p => _rawPath === p || _rawPath === p.replace('.html', '')
 );
@@ -21,8 +26,13 @@ const _isAdminOnlyPage = ADMIN_ONLY_PAGES.some(
   p => _rawPath === p || _rawPath === p.replace('.html', '')
 );
 
-// Sembunyikan nama file (.html / path menu) sambil tetap mempertahankan parameter (?no= / ?kode=) & #hash
-if (window.location.pathname !== '/' && !window.location.search.includes('kode=') && !window.location.search.includes('no=')) {
+// Sembunyikan nama file (.html / path menu) sambil tetap mempertahankan parameter (?no= / ?kode= / ?scan=) & #hash
+if (
+  window.location.pathname !== '/' &&
+  !window.location.search.includes('kode=') &&
+  !window.location.search.includes('no=') &&
+  !window.location.search.includes('scan=')
+) {
   window.history.replaceState(null, '', '/' + window.location.search + window.location.hash);
 }
 
@@ -49,9 +59,10 @@ function setRoleFlags(role) {
   window.isTeknisiUser = (role === 'TEKNISI' || role === 'ADMIN');
 }
 
-function applyRoleUI(role) {
+function applyRoleUI(role, isQrGuest = false) {
   const upperRole = (role || 'VIEWER').toUpperCase();
   setRoleFlags(upperRole);
+  window.isQrGuestMode = Boolean(isQrGuest);
 
   if (upperRole !== 'ADMIN') {
     document.querySelectorAll('.admin-only').forEach(el => el.remove());
@@ -64,7 +75,13 @@ function applyRoleUI(role) {
   if (userBadge) {
     let badgeStyle = 'bg-white/15 text-white border border-white/25';
     let icon = 'fa-user';
-    if (upperRole === 'ADMIN') {
+    let label = upperRole;
+
+    if (isQrGuest) {
+      badgeStyle = 'bg-amber-500/20 text-amber-300 border border-amber-400/40';
+      icon = 'fa-qrcode';
+      label = 'SCAN QR TEKNISI';
+    } else if (upperRole === 'ADMIN') {
       badgeStyle = 'bg-amber-500/20 text-amber-300 border border-amber-400/40';
       icon = 'fa-shield-halved';
     } else if (upperRole === 'TEKNISI') {
@@ -74,15 +91,16 @@ function applyRoleUI(role) {
 
     userBadge.innerHTML = `
       <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${badgeStyle}">
-        <i class="fa-solid ${icon} mr-1"></i> ${escapeHtml(upperRole)}
+        <i class="fa-solid ${icon} mr-1"></i> ${escapeHtml(label)}
       </span>
     `;
   }
 
-  window.dispatchEvent(new CustomEvent('roleApplied', { detail: { role: upperRole } }));
+  window.dispatchEvent(new CustomEvent('roleApplied', { detail: { role: upperRole, isQrGuest } }));
 }
 
 function isPageBlockedForRole(role) {
+  if (_isQrScanAccess) return false;
   const shellPage = (document.getElementById('appShell')?.dataset?.page || '').toLowerCase();
   const isViewerBlocked = _isBlockedPageForViewer || VIEWER_BLOCKED_PAGES.includes(shellPage);
   const isAdminBlocked = _isAdminOnlyPage || ADMIN_ONLY_PAGES.includes(shellPage);
@@ -100,10 +118,20 @@ if (cachedRole) {
   } else {
     document.documentElement.style.visibility = 'visible';
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => applyRoleUI(cachedRole));
+      document.addEventListener('DOMContentLoaded', () => applyRoleUI(cachedRole, false));
     } else {
-      applyRoleUI(cachedRole);
+      applyRoleUI(cachedRole, false);
     }
+  }
+} else if (_isQrScanAccess) {
+  // Buka langsung tanpa login jika diakses melalui Scan QR Code (?scan=...)
+  setRoleFlags('TEKNISI');
+  window.isQrGuestMode = true;
+  document.documentElement.style.visibility = 'visible';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => applyRoleUI('TEKNISI', true));
+  } else {
+    applyRoleUI('TEKNISI', true);
   }
 }
 
@@ -112,6 +140,18 @@ if (cachedRole) {
 
   if (!session || !session.user) {
     sessionStorage.removeItem(ROLE_CACHE_KEY);
+    // Jika dibuka dari scan QR barang, izinkan mode akses cepat Teknisi tanpa redirect ke login.html
+    if (_isQrScanAccess) {
+      setRoleFlags('TEKNISI');
+      window.isQrGuestMode = true;
+      document.documentElement.style.visibility = 'visible';
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => applyRoleUI('TEKNISI', true));
+      } else {
+        applyRoleUI('TEKNISI', true);
+      }
+      return;
+    }
     window.location.replace('login.html');
     return;
   }
@@ -128,9 +168,9 @@ if (cachedRole) {
 
   document.documentElement.style.visibility = 'visible';
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => applyRoleUI(verifiedRole));
+    document.addEventListener('DOMContentLoaded', () => applyRoleUI(verifiedRole, false));
   } else {
-    applyRoleUI(verifiedRole);
+    applyRoleUI(verifiedRole, false);
   }
 })();
 
