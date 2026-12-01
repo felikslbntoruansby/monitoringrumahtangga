@@ -34,6 +34,11 @@
       title: '5. Data & QR APAR',
       subtitle: 'Sinkronisasi dua arah, cetak stiker QR massal, dan peringatan masa berlaku tabung APAR.',
       refreshFn: 'fetchAparData()'
+    },
+    'pompa.html': {
+      title: '6. Data & Monitoring Pompa',
+      subtitle: 'Inventaris dan kondisi pompa air serta pompa gedung Poltekbang Surabaya (Akses Admin & Teknisi).',
+      refreshFn: 'loadPompaData(true)'
     }
   };
 
@@ -82,6 +87,7 @@
       ${navLink('inventaris.html', '3. Inventaris Barang', 'fa-boxes-stacked', 'text-amber-400', currentFile, 'teknisi-only')}
       ${navLink('ac.html', '4. Data & QR Unit AC', 'fa-snowflake', 'text-cyan-400', currentFile)}
       ${navLink('apar.html', '5. Data & QR APAR', 'fa-fire-extinguisher', 'text-rose-400', currentFile)}
+      ${navLink('pompa.html', '6. Data Pompa', 'fa-faucet-drip', 'text-blue-400', currentFile, 'teknisi-only')}
     `;
 
     shell.innerHTML = `

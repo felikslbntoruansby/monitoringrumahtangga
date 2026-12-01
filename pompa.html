@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id" style="visibility:hidden;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data &amp; Monitoring Pompa - Poltekbang Surabaya</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth-guard.js"></script>
+    <script src="navbar.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#F4F6F9] text-slate-800 min-h-screen antialiased">
+
+    <div id="appShell" data-page="pompa.html"></div>
+
+    <!-- KONTEN UTAMA (HANYA ADMIN & TEKNISI) -->
+    <main id="pompaMainContent" class="lg:pl-64 p-4 md:p-6 max-w-7xl mx-auto space-y-6 hidden">
+
+        <div id="pageHeader"></div>
+
+        <!-- PANEL SINKRONISASI GOOGLE SPREADSHEET POMPA -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base shrink-0">
+                    <i class="fa-solid fa-faucet-drip"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-extrabold text-[#0B2545]">Database Langsung Google Spreadsheet Data Pompa</span>
+                        <span id="pompaSyncBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Terhubung</span>
+                    </div>
+                    <p id="pompaSyncDesc" class="text-[11px] text-slate-500 mt-0.5">
+                        Akses khusus Admin &amp; Teknisi • Sinkronisasi dua arah langsung ke Spreadsheet DATA POMPA.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a id="btnOpenPompaSheet" href="https://docs.google.com/spreadsheets/d/1VZxz-98ytgeqruH16uHJh1r2PLDHU_lojWrYdy3DdQM/edit" target="_blank"
+                   class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-up-right-from-square"></i> Buka Spreadsheet
+                </a>
+
+                <button onclick="loadPompaData(true)" id="btnRefreshPompa"
+                        class="px-3.5 py-2 bg-[#14532D] hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-rotate"></i> Sinkron &amp; Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB PILIHAN JENIS POMPA (POMPA AIR vs POMPA GEDUNG) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+            <div class="flex items-center gap-2">
+                <button onclick="switchSheet('POMPA AIR_2026')" id="tabAir"
+                        class="px-4 py-2 rounded-lg text-xs font-extrabold bg-[#0B2545] text-white transition cursor-pointer">
+                    <i class="fa-solid fa-water mr-1.5"></i> POMPA AIR_2026
+                </button>
+                <button onclick="switchSheet('POMPA GEDUNG_2026')" id="tabGedung"
+                        class="px-4 py-2 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    <i class="fa-solid fa-building mr-1.5"></i> POMPA GEDUNG_2026
+                </button>
+            </div>
+            <div class="text-[11px] font-bold text-slate-500">
+                Mode Akses: <span id="roleModeLabel" class="text-emerald-700 uppercase">TEKNISI / ADMIN</span>
+            </div>
+        </div>
+
+        <!-- KPI RINGKAS POMPA -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-sky-600">
+                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Total Lokasi / Titik</p>
+                <p id="statTitik" class="text-3xl font-extrabold text-[#0B2545] mt-1">0</p>
+                <p id="statSheetNote" class="text-[11px] text-slate-400 mt-1">Tab POMPA AIR_2026</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
+                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Total Unit Pompa</p>
+                <p id="statUnit" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                <p class="text-[11px] text-emerald-600 mt-1">Akumulasi Kolom Jumlah</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-amber-600">
+                <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Perlu Backup / Perhatian</p>
+                <p id="statPerhatian" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-1">Catatan Kondisi Teknis</p>
+            </div>
+        </div>
+
+        <!-- GRID FORM TAMBAH & TABEL DATA POMPA -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- FORM TAMBAH DATA POMPA -->
+            <div class="lg:col-span-4 bg-white p-6 rounded-xl shadow-2xs border border-slate-200">
+                <div class="mb-4">
+                    <h2 class="font-extrabold text-base text-[#0B2545] flex items-center gap-2">
+                        <i class="fas fa-plus-circle text-sky-600"></i> Tambah Data Pompa
+                    </h2>
+                    <p class="text-[11px] text-slate-500 mt-1">
+                        Data baru akan langsung tersimpan ke tab <strong id="formTargetSheetLabel">POMPA AIR_2026</strong>.
+                    </p>
+                </div>
+
+                <form id="pompaForm" onsubmit="submitNewPompa(event)" class="space-y-3.5 text-xs">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Nama Gedung / Lokasi *</label>
+                        <input type="text" name="nama_gedung" required placeholder="Contoh: Asrama Alfa / Tandon Utama"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jumlah Unit Pompa *</label>
+                        <input type="number" name="jumlah" min="1" value="1" required
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Kondisi / Keterangan Teknis *</label>
+                        <textarea name="kondisi" rows="3" required placeholder="Contoh: Perlu adanya backup mengingat sudah pernah service (gulung ulang dinamo)"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Link Foto (Opsional)</label>
+                        <input type="url" name="foto" placeholder="https://..."
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                    <button type="submit" id="btnSubmitPompa" class="w-full py-3 bg-[#0B2545] hover:bg-[#133863] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
+                        <i class="fas fa-save mr-1"></i> Simpan ke Spreadsheet
+                    </button>
+                </form>
+            </div>
+
+            <!-- TABEL DATA POMPA -->
+            <div class="lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <h2 class="font-extrabold text-base text-[#0B2545]" id="tableTitle">Daftar Data Pompa (POMPA AIR_2026)</h2>
+                        <p class="text-[11px] text-slate-500">Klik tombol Edit atau Hapus di kolom Aksi untuk memperbarui Spreadsheet.</p>
+                    </div>
+                    <div class="w-full sm:w-64 relative">
+                        <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                        <input type="search" id="searchInput" oninput="renderTable()" placeholder="Cari gedung atau kondisi..."
+                            class="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                            <tr>
+                                <th class="p-3.5 text-center w-12">No.</th>
+                                <th class="p-3.5">Nama Gedung</th>
+                                <th class="p-3.5 text-center w-20">Jumlah</th>
+                                <th class="p-3.5">Kondisi</th>
+                                <th class="p-3.5 text-center w-24">Foto</th>
+                                <th class="p-3.5 text-right w-24">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="divide-y divide-slate-100">
+                            <tr><td colspan="6" class="p-8 text-center text-slate-400">Memuat data pompa dari Google Spreadsheet...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- MODAL EDIT DATA POMPA -->
+    <div id="editModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                <h3 class="font-extrabold text-sm text-[#0B2545]">
+                    <i class="fas fa-pen-to-square text-sky-600 mr-1"></i> Edit Data Pompa #<span id="editNoLabel"></span>
+                </h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-sm cursor-pointer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editForm" onsubmit="submitEditPompa(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="editRowIndex">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Nama Gedung / Lokasi *</label>
+                    <input type="text" id="editNamaGedung" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Jumlah Unit *</label>
+                    <input type="number" id="editJumlah" min="0" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Kondisi / Keterangan *</label>
+                    <textarea id="editKondisi" rows="3" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2"></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Link Foto (Opsional)</label>
+                    <input type="url" id="editFoto" placeholder="Biarkan kosong jika tidak diubah" class="w-full border border-slate-300 rounded-xl px-3.5 py-2">
+                </div>
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSaveEdit" class="flex-1 py-2.5 bg-[#0B2545] hover:bg-[#133863] text-white rounded-xl font-bold cursor-pointer">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
+
+    <script>
+        const POMPA_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwUNqWMrW7ivBGWSBd411wiU-KyI-ofdAP4grJvrafji7D_kRtIZAYgdrY289WJubhLZg/exec';
+
+        let currentSheet = 'POMPA AIR_2026';
+        let allRows = [];
+        let pageInitialized = false;
+
+        function showToast(msg, isErr = false) {
+            const el = document.createElement('div');
+            el.className = `${isErr ? 'bg-rose-600' : 'bg-[#14532D]'} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold`;
+            el.innerText = msg;
+            document.getElementById('toast').appendChild(el);
+            setTimeout(() => el.remove(), 4000);
+        }
+
+        function checkAccessRole() {
+            const role = String(window.currentUserRole || '').toLowerCase();
+            if (!role) return;
+
+            // HANYA ADMIN DAN TEKNISI YANG BOLEH MENGAKSES DATA POMPA
+            if (role !== 'admin' && role !== 'teknisi') {
+                document.getElementById('pompaMainContent')?.remove();
+                alert('Akses Ditolak: Halaman Data Pompa hanya dapat diakses oleh Admin dan Teknisi.');
+                window.location.replace('ruangan.html');
+                return;
+            }
+
+            document.getElementById('pompaMainContent')?.classList.remove('hidden');
+            const roleLabel = document.getElementById('roleModeLabel');
+            if (roleLabel) roleLabel.innerText = role.toUpperCase();
+
+            if (!pageInitialized) {
+                pageInitialized = true;
+                loadPompaData(false);
+            }
+        }
+
+        function switchSheet(sheetName) {
+            currentSheet = sheetName;
+            const tabAir = document.getElementById('tabAir');
+            const tabGedung = document.getElementById('tabGedung');
+
+            if (sheetName === 'POMPA AIR_2026') {
+                tabAir.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-[#0B2545] text-white transition cursor-pointer';
+                tabGedung.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+            } else {
+                tabGedung.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-[#0B2545] text-white transition cursor-pointer';
+                tabAir.className = 'px-4 py-2 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+            }
+
+            document.getElementById('formTargetSheetLabel').innerText = sheetName;
+            document.getElementById('tableTitle').innerText = `Daftar Data Pompa (${sheetName})`;
+            document.getElementById('statSheetNote').innerText = `Tab ${sheetName}`;
+            loadPompaData(false);
+        }
+
+        async function loadPompaData(notify = false) {
+            const btn = document.getElementById('btnRefreshPompa');
+            const badge = document.getElementById('pompaSyncBadge');
+            const desc = document.getElementById('pompaSyncDesc');
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memuat...`;
+            }
+
+            try {
+                const res = await fetch(`${POMPA_APPS_SCRIPT_URL}?sheet=${encodeURIComponent(currentSheet)}&t=${Date.now()}`);
+                const json = await res.json();
+                if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat data pompa.');
+
+                if (json.spreadsheet_url) {
+                    const linkBtn = document.getElementById('btnOpenPompaSheet');
+                    if (linkBtn) linkBtn.href = json.spreadsheet_url;
+                }
+
+                allRows = json.data || [];
+
+                if (badge) {
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+                    badge.innerText = 'Tersinkronisasi';
+                }
+                if (desc) {
+                    desc.innerText = `Terhubung ke tab "${json.sheet_name}" • ${allRows.length} lokasi • Pukul ${new Date().toLocaleTimeString('id-ID')}`;
+                }
+
+                renderTable();
+                if (notify) showToast(`Berhasil memuat ${allRows.length} data pompa dari ${currentSheet}!`);
+            } catch (err) {
+                if (badge) {
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
+                    badge.innerText = 'Gangguan Koneksi';
+                }
+                if (desc) desc.innerText = err.message;
+                showToast('Gagal memuat Data Pompa: ' + err.message, true);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-rotate"></i> Sinkron &amp; Refresh`;
+                }
+            }
+        }
+
+        function renderTable() {
+            const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            const filtered = allRows.filter(r => {
+                const text = `${r.no} ${r.kategori || ''} ${r.nama_gedung || ''} ${r.kondisi || ''}`.toLowerCase();
+                return text.includes(q);
+            });
+
+            document.getElementById('statTitik').innerText = filtered.length;
+            document.getElementById('statUnit').innerText = filtered.reduce((acc, r) => acc + (Number(r.jumlah) || 0), 0);
+            document.getElementById('statPerhatian').innerText = filtered.filter(r =>
+                /backup|rusak|service|mati|bocor|perlu/i.test(String(r.kondisi || ''))
+            ).length;
+
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Tidak ada data pompa ditemukan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => {
+                const isWarning = /backup|rusak|service|mati|bocor|perlu/i.test(String(r.kondisi || ''));
+                const fotoHtml = r.foto
+                    ? `<a href="${escapeHtml(r.foto)}" target="_blank" class="px-2 py-1 bg-sky-100 text-sky-700 rounded font-bold text-[10px] hover:bg-sky-200"><i class="fas fa-image mr-1"></i>Lihat</a>`
+                    : `<span class="text-[10px] text-slate-400 italic">Di Sheet</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3.5 text-center font-bold text-slate-600">${r.no}</td>
+                        <td class="p-3.5">
+                            <span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-extrabold uppercase mb-1">${escapeHtml(r.kategori || 'UMUM')}</span>
+                            <div class="font-bold text-slate-900">${escapeHtml(r.nama_gedung)}</div>
+                        </td>
+                        <td class="p-3.5 text-center">
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">${r.jumlah}</span>
+                        </td>
+                        <td class="p-3.5">
+                            <div class="text-slate-700 leading-relaxed ${isWarning ? 'font-semibold text-amber-800' : ''}">${escapeHtml(r.kondisi)}</div>
+                        </td>
+                        <td class="p-3.5 text-center whitespace-nowrap">${fotoHtml}</td>
+                        <td class="p-3.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openEditModal(${r.row_index})" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold cursor-pointer" title="Edit Data">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                <button onclick="deletePompaRow(${r.row_index}, '${escapeHtml(r.nama_gedung)}')" class="px-2.5 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold cursor-pointer" title="Hapus Data">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function postToPompaSheet(bodyObj) {
+            const res = await fetch(POMPA_APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(bodyObj)
+            });
+            const json = await res.json();
+            if (json.status !== 'success') throw new Error(json.message || 'Gagal menyimpan ke Google Spreadsheet.');
+            return json;
+        }
+
+        async function submitNewPompa(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmitPompa');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...`;
+
+            try {
+                const fd = new FormData(e.target);
+                const payload = Object.fromEntries(fd.entries());
+                payload.action = 'upsert';
+                payload.sheet_name = currentSheet;
+
+                await postToPompaSheet(payload);
+                e.target.reset();
+                showToast(`Data pompa berhasil ditambahkan ke ${currentSheet}!`);
+                await loadPompaData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+
+        function openEditModal(rowIndex) {
+            const item = allRows.find(r => Number(r.row_index) === Number(rowIndex));
+            if (!item) return;
+
+            document.getElementById('editRowIndex').value = item.row_index;
+            document.getElementById('editNoLabel').innerText = item.no;
+            document.getElementById('editNamaGedung').value = item.nama_gedung || '';
+            document.getElementById('editJumlah').value = item.jumlah || 0;
+            document.getElementById('editKondisi').value = item.kondisi || '';
+            document.getElementById('editFoto').value = item.foto || '';
+
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitEditPompa(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveEdit');
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan...';
+
+            try {
+                await postToPompaSheet({
+                    action: 'upsert',
+                    sheet_name: currentSheet,
+                    row_index: Number(document.getElementById('editRowIndex').value),
+                    nama_gedung: document.getElementById('editNamaGedung').value.trim(),
+                    jumlah: Number(document.getElementById('editJumlah').value),
+                    kondisi: document.getElementById('editKondisi').value.trim(),
+                    foto: document.getElementById('editFoto').value.trim()
+                });
+                closeEditModal();
+                showToast('Perubahan data pompa berhasil disimpan ke Spreadsheet!');
+                await loadPompaData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Simpan Perubahan';
+            }
+        }
+
+        async function deletePompaRow(rowIndex, namaGedung) {
+            if (!confirm(`Hapus permanen data pompa "${namaGedung}" dari Google Spreadsheet (${currentSheet})?`)) return;
+            try {
+                await postToPompaSheet({
+                    action: 'delete',
+                    sheet_name: currentSheet,
+                    row_index: Number(rowIndex)
+                });
+                showToast('Data pompa berhasil dihapus dari Spreadsheet!');
+                await loadPompaData(false);
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        window.addEventListener('roleApplied', checkAccessRole);
+        document.addEventListener('DOMContentLoaded', checkAccessRole);
+    </script>
+</body>
+</html>
