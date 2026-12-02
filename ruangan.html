@@ -72,12 +72,12 @@
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-[#14532D]">
                 <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Disetujui / Aktif</p>
                 <p id="statDisetujui" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
-                <p class="text-[11px] text-emerald-600 mt-1">Jadwal Terkonfirmasi</p>
+                <p id="statDisetujuiNote" class="text-[11px] text-emerald-600 mt-1">Jadwal Terkonfirmasi</p>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-2xs border border-slate-200 border-t-4 border-t-amber-600">
                 <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Selesai / Menunggu</p>
                 <p id="statSelesai" class="text-3xl font-extrabold text-slate-800 mt-1">0</p>
-                <p class="text-[11px] text-slate-400 mt-1">Riwayat &amp; Antrean</p>
+                <p id="statSelesaiNote" class="text-[11px] text-slate-400 mt-1">Riwayat &amp; Antrean</p>
             </div>
         </div>
 
@@ -103,7 +103,9 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Pilih / Ketik Ruangan *</label>
-                        <input type="text" name="ruangan" list="daftarRuanganList" required placeholder="Pilih atau ketik nama ruangan..."
+                        <input type="text" id="inputRuangan" name="ruangan" list="daftarRuanganList" required
+                            oninput="checkRuanganAvailabilityLive()" onchange="checkRuanganAvailabilityLive()"
+                            placeholder="Pilih atau ketik nama ruangan..."
                             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
                         <datalist id="daftarRuanganList">
                             <option value="AULA GSG">
@@ -120,13 +122,29 @@
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Tanggal Kegiatan *</label>
-                            <input type="date" name="tanggal" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
+                            <input type="date" id="inputTanggalRuangan" name="tanggal" required
+                                onchange="checkRuanganAvailabilityLive()"
+                                class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Jam Mulai *</label>
-                            <input type="time" name="jam" step="1" value="07:00:00" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
+                            <input type="time" id="inputJamRuangan" name="jam" step="1" value="07:00:00" required
+                                oninput="checkRuanganAvailabilityLive()" onchange="checkRuanganAvailabilityLive()"
+                                class="w-full border border-slate-300 rounded-xl px-3 py-2.5">
                         </div>
                     </div>
+
+                    <!-- NOTIFIKASI BENTROK JADWAL RUANGAN (TANPA MENAMPILKAN NAMA PEMINJAM / JAM) -->
+                    <div id="ruanganConflictAlert" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
+                        <div>
+                            <div class="font-extrabold text-xs">Ruangan Sedang Dipakai / Sedang Beroperasi</div>
+                            <p class="text-[11px] mt-0.5 leading-relaxed">
+                                Ruangan yang Anda pilih sudah terjadwal dipakai pada tanggal dan jam tersebut. Silakan pilih ruangan lain atau ubah jadwal kegiatan.
+                            </p>
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Keperluan / Nama Kegiatan *</label>
                         <textarea name="keperluan" rows="3" required placeholder="Contoh: Rapat Evaluasi Kurikulum"
@@ -140,7 +158,6 @@
 
             <!-- DAFTAR JADWAL PEMINJAMAN RUANGAN (KHUSUS ADMIN) -->
             <div id="adminScheduleSection" class="admin-only hidden lg:col-span-8 bg-white rounded-xl shadow-2xs border border-slate-200 overflow-hidden">
-                <!-- TOOLBAR FILTER BULAN & CETAK LAPORAN -->
                 <div class="p-4 border-b border-slate-200 bg-slate-50/70 space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <h2 class="font-extrabold text-base text-[#0B2545]">Daftar Jadwal Peminjaman Ruangan</h2>
@@ -266,6 +283,7 @@
         const RUANGAN_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwTxFpDihDQOXPn0vkm5XgSPCckBFC-oonGnH6VkrVEg3k1YoGpVS-iNTLrqAK5m4te/exec';
 
         let allRows = [];
+        let occupiedRoomSlots = [];
         let adminInitialized = false;
 
         function showToast(msg, isErr = false) {
@@ -273,7 +291,79 @@
             el.className = `${isErr ? 'bg-rose-600' : 'bg-[#14532D]'} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold`;
             el.innerText = msg;
             document.getElementById('toast').appendChild(el);
-            setTimeout(() => el.remove(), 4000);
+            setTimeout(() => el.remove(), 4500);
+        }
+
+        function normalizeDateYMD(rawVal) {
+            const s = String(rawVal || '').trim();
+            if (!s) return '';
+            const iso = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+            const dmy = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+            if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+            return s;
+        }
+
+        function parseMinutes(jamStr) {
+            const m = String(jamStr || '').trim().match(/(\d{1,2})[:.](\d{2})/);
+            if (!m) return null;
+            return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+        }
+
+        async function fetchRuanganAvailabilitySlots() {
+            try {
+                const res = await fetch(`${RUANGAN_APPS_SCRIPT_URL}?mode=availability&t=${Date.now()}`);
+                const json = await res.json();
+                if (json.status === 'success' && Array.isArray(json.slots)) {
+                    occupiedRoomSlots = json.slots;
+                }
+            } catch (_) {}
+            checkRuanganAvailabilityLive();
+        }
+
+        // Validasi real-time di form tanpa menampilkan nama peminjam maupun detail jam
+        function checkRuanganAvailabilityLive() {
+            const ruanganVal = (document.getElementById('inputRuangan')?.value || '').trim().toLowerCase();
+            const tglVal = normalizeDateYMD(document.getElementById('inputTanggalRuangan')?.value || '');
+            const jamVal = document.getElementById('inputJamRuangan')?.value || '';
+            const alertBox = document.getElementById('ruanganConflictAlert');
+            const submitBtn = document.getElementById('btnSubmitBooking');
+
+            if (!ruanganVal || !tglVal) {
+                alertBox?.classList.add('hidden');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+                return false;
+            }
+
+            const newStart = parseMinutes(jamVal);
+            const DURATION_MIN = 120;
+
+            const isConflict = occupiedRoomSlots.some(s => {
+                if (String(s.ruangan || '').trim().toLowerCase() !== ruanganVal) return false;
+                if (normalizeDateYMD(s.tanggal) !== tglVal) return false;
+                const existStart = parseMinutes(s.jam);
+                if (newStart === null || existStart === null) return true;
+                return Math.abs(newStart - existStart) < DURATION_MIN;
+            });
+
+            if (isConflict) {
+                alertBox?.classList.remove('hidden');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            } else {
+                alertBox?.classList.add('hidden');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            }
+
+            return isConflict;
         }
 
         function formatBulanLabel(ym) {
@@ -287,15 +377,12 @@
             const s = String(rawVal || '').trim();
             if (!s) return '';
 
-            // 1. Format YYYY-MM-DD atau YYYY/MM/DD
             const iso = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
             if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}`;
 
-            // 2. Format DD/MM/YYYY atau DD-MM-YYYY
             const dmy = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
             if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}`;
 
-            // 3. Format teks bulan Inggris / Indonesia (misal "Sat Nov 14 2026" atau "14 November 2026")
             const monthMap = {
                 jan: '01', januari: '01', january: '01',
                 feb: '02', februari: '02', february: '02',
@@ -358,6 +445,11 @@
             const formWrapper = document.getElementById('bookingFormWrapper');
             const submitBtn = document.getElementById('btnSubmitBooking');
 
+            // Semua role memuat jadwal terpakai untuk validasi bentrok
+            if (occupiedRoomSlots.length === 0) {
+                fetchRuanganAvailabilitySlots();
+            }
+
             if (isAdmin) {
                 syncBar?.classList.remove('hidden');
                 kpiSection?.classList.remove('hidden');
@@ -374,7 +466,6 @@
                     loadData(false);
                 }
             } else {
-                // Teknisi & Viewer: hanya mode Form Booking Ruangan di tengah layar
                 syncBar?.remove();
                 kpiSection?.remove();
                 scheduleSection?.remove();
@@ -411,8 +502,17 @@
                     if (linkBtn) linkBtn.href = json.spreadsheet_url;
                 }
 
-                // Urutkan nomor dari 1 ke bawah (1, 2, 3, ...)
                 allRows = (json.data || []).sort((a, b) => Number(a.id) - Number(b.id));
+
+                // Sinkronkan slot aktif untuk pengecekan bentrok
+                occupiedRoomSlots = allRows
+                    .filter(r => !['ditolak', 'selesai'].includes(String(r.status || '').toLowerCase()))
+                    .map(r => ({
+                        ruangan: r.ruangan,
+                        tanggal: normalizeDateYMD(formatTanggalTampil(r.tanggal)),
+                        jam: r.jam
+                    }));
+                checkRuanganAvailabilityLive();
 
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
@@ -533,10 +633,14 @@
 
         async function submitBooking(e) {
             e.preventDefault();
+            if (checkRuanganAvailabilityLive()) {
+                return showToast('Ruangan sedang dipakai pada tanggal dan jam tersebut.', true);
+            }
+
             const btn = document.getElementById('btnSubmitBooking');
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Mengirim...`;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Memeriksa & Mengirim...`;
 
             try {
                 const fd = new FormData(e.target);
@@ -546,6 +650,7 @@
 
                 await postToSpreadsheet(payload);
                 e.target.reset();
+                await fetchRuanganAvailabilitySlots();
                 showToast(window.isAdminUser
                     ? 'Peminjaman ruangan berhasil disimpan ke Spreadsheet!'
                     : 'Pengajuan peminjaman ruangan berhasil dikirim & menunggu konfirmasi Admin!');
@@ -558,6 +663,7 @@
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
+                checkRuanganAvailabilityLive();
             }
         }
 
